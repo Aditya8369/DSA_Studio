@@ -1,3 +1,6 @@
+<img width="1672" height="941" alt="DSA Studio_ Master Your Coding Journey" src="https://github.com/user-attachments/assets/beabdf5a-c7cd-4ec0-9500-30af0d5f5d41" />
+
+
 # 🚀 DSA Studio — Data Structures & Algorithms Practice Tracker
 
 <div align="center">
