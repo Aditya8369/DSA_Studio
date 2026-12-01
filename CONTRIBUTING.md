@@ -12,10 +12,35 @@ This policy applies prospectively to contributions submitted after it is publish
 
 ## Table of Contents
 
+- [Contribution Workflow](#contribution-workflow)
 - [Before Getting Started](#before-getting-started)
 - [Development](#development)
+  - [Useful Development Commands](#useful-development-commands)
+  - [Pull Request Checklist](#pull-request-checklist)
 - [Before Submitting](#before-submitting)
 - [Thank You](#thank-you)
+
+## Contribution Workflow
+
+```text
+Fork Repository
+      ↓
+Clone Your Fork
+      ↓
+Install Dependencies
+      ↓
+Create a Branch
+      ↓
+Make Your Changes
+      ↓
+Test Your Changes
+      ↓
+Commit & Push
+      ↓
+Open a Pull Request
+      ↓
+Code Review & Merge
+```
 
 ## Before Getting Started
 
@@ -31,42 +56,48 @@ Before picking up an issue, please make sure to follow these guidelines:
 
 ## Development
 
-1. Fork the repository using the fork button on the project's repository page on GitHub.
+1. Fork the repository using the Fork button on the project's repository page on GitHub.
 
-2. Clone the repository on your Personal Computer using the git command:
+2. Clone the repository on your personal computer using the Git command:
    ```bash
    git clone https://github.com/<your-username>/<repository>.git
    ```
 
-3. Install dependencies and run the existing checks:
+3. Use the following commands to set up and run the project locally on your computer.
 
-   ```bash
-   npm install
-   npm test
-   npm run lint
-   npm run build
-   ```
+   ### Useful Development Commands
+
+| Command | Description |
+|:---|:---|
+| `npm install` | Install project dependencies |
+| `npm test` | Run automated tests |
+| `npm run lint` | Check code quality and formatting |
+| `npm run build` | Create a production build |
+
 4. Run 
    ```bash 
    npm run dev
    ```
-   on your terminal to run the project and explore its UI, UX,    features, bugs, and the overall development and deployment.
-
+   on your terminal to run the project and explore its UI, UX, features, bugs, and functionality.
 5. After this, create a new branch to work on your changes using the command:
    ```bash
    git checkout -b fix/description-of-your-issue
-   ```
-   You may also use 
-   ```
-   docs/description-of-your-issue, 
-   feature/description-of-your-issue, 
-   style/description-of-your-issue
    ``` 
-   etc. depending on the nature of your issue.
+ ```markdown
+You may also use other prefixes depending on the nature of your issue:
+
+| Prefix | Purpose | Example |
+|:---|:---|:---|
+| `feat/` | New features | `feat/user-authentication` |
+| `fix/` | Bug fixes | `fix/navbar-responsiveness` |
+| `docs/` | Documentation changes | `docs/update-contributing` |
+| `style/` | UI and styling changes | `style/improve-search-bar` |
+| `refactor/` | Code improvements | `refactor/api-structure` |
+   
 
    
 
-6. Implement the necessary changes directly in the codebase. Feel free to experiment using a       trial-and-error approach: modify the code, run the application locally, and observe the changes in the browser to verify that everything works as expected. Follow these guidelines:
+6. Implement the necessary changes directly in the codebase. Feel free to experiment using a trial-and-error approach: modify the code, run the application locally, and observe the changes in the browser to verify that everything works as expected. Follow these guidelines:
 - Follow the existing code structure and conventions.
 - Write readable and maintainable code.
 - Avoid unnecessary modifications.
@@ -74,7 +105,7 @@ Before picking up an issue, please make sure to follow these guidelines:
 - Test your changes locally.
 - Avoid introducing breaking changes.
 
-7. Commit your changes with a proper description of your change.
+7. Commit your changes with a proper description of your changes.
    Example:
    ```bash
    git add .
@@ -95,9 +126,21 @@ Before picking up an issue, please make sure to follow these guidelines:
 - Include screenshots or recordings for UI changes.
 - Respond to review comments and make requested changes.
 
-9. Wait for the maintainers to review your Pull Request. Make any additional changes requested     during the review process and ensure that all required checks pass before your contribution is merged.
+### Pull Request Checklist
 
-## Before submitting
+Before submitting your PR, make sure:
+
+- [ ] My changes address the intended issue.
+- [ ] I have tested my changes locally.
+- [ ] My code follows the existing project conventions.
+- [ ] I have not introduced unnecessary changes.
+- [ ] My changes do not introduce new errors or warnings.
+- [ ] I have included screenshots for UI changes, where applicable.
+- [ ] I have linked the relevant issue.
+
+9. Wait for the maintainers to review your Pull Request. Make any additional changes requested during the review process and ensure that all required checks pass before your contribution is merged.
+
+## Before Submitting
 
 
 - Review the [GNU AGPL v3.0 licence](LICENSE).
