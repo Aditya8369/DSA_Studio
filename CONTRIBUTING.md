@@ -15,7 +15,15 @@ This policy applies prospectively to contributions submitted after it is publish
 - [Contribution Workflow](#contribution-workflow)
 - [Before Getting Started](#before-getting-started)
 - [Development](#development)
-  - [Useful Development Commands](#useful-development-commands)
+  - [Fork and Clone the Repository](#1-fork-and-clone-the-repository)
+  - [Set Up the Development Environment](#2-set-up-the-development-environment)
+  - [Run the Project Locally](#3-run-the-project-locally)
+  - [Useful Development Commands](#4-useful-development-commands)
+  - [Create a New Branch](#5-create-a-new-branch)
+  - [Implement Your Changes](#6-implement-your-changes)
+  - [Commit and Push Your Changes](#7-commit-and-push-your-changes)
+  - [Open a Pull Request](#8-open-a-pull-request)
+  - [Code Review and Merge](#9-code-review-and-merge)
   - [Pull Request Checklist](#pull-request-checklist)
 - [Before Submitting](#before-submitting)
 - [Thank You](#thank-you)
@@ -56,35 +64,58 @@ Before picking up an issue, please make sure to follow these guidelines:
 
 ## Development
 
-1. Fork the repository using the Fork button on the project's repository page on GitHub.
+### 1. Fork and Clone the Repository
 
-2. Clone the repository on your personal computer using the Git command:
-   ```bash
-   git clone https://github.com/<your-username>/<repository>.git
-   ```
+Fork the repository using the **Fork** button on GitHub.
 
-3. Use the following commands to set up and run the project locally on your computer.
+Clone your fork to your local machine:
 
-   ### Useful Development Commands
+```bash
+git clone https://github.com/<your-username>/<repository>.git
+cd <repository>
+```
+
+### 2. Set Up the Development Environment
+
+Make sure you have a supported Node.js version installed (`>=20.0.0`). Node.js `v24.x` is recommended, as specified in the `.nvmrc` and `package.json` files.
+
+If Node.js is not installed, download it from [nodejs.org](https://nodejs.org/en/download).
+
+Once Node.js and npm are installed, install the project dependencies:
+
+```bash
+npm install
+```
+
+### 3. Run the Project Locally
+
+Start the development server:
+
+```bash
+npm run dev
+```
+
+Open the local URL displayed in your terminal to explore the project and test its UI, UX, features, and functionality.
+
+### 4. Useful Development Commands
 
 | Command | Description |
 |:---|:---|
 | `npm install` | Install project dependencies |
+| `npm run dev` | Start the development server |
 | `npm test` | Run automated tests |
 | `npm run lint` | Check code quality and formatting |
 | `npm run build` | Create a production build |
 
-4. Run 
-   ```bash 
-   npm run dev
-   ```
-   on your terminal to run the project and explore its UI, UX, features, bugs, and functionality.
-5. After this, create a new branch to work on your changes using the command:
-   ```bash
-   git checkout -b fix/description-of-your-issue
-   ``` 
+### 5. Create a New Branch
 
-You may also use other prefixes depending on the nature of your issue:
+Create a separate branch for your changes:
+
+```bash
+git checkout -b fix/description-of-your-issue
+```
+
+Choose a prefix based on the type of contribution:
 
 | Prefix | Purpose | Example |
 |:---|:---|:---|
@@ -93,11 +124,13 @@ You may also use other prefixes depending on the nature of your issue:
 | `docs/` | Documentation changes | `docs/update-contributing` |
 | `style/` | UI and styling changes | `style/improve-search-bar` |
 | `refactor/` | Code improvements | `refactor/api-structure` |
-   
 
-   
+### 6. Implement Your Changes
 
-6. Implement the necessary changes directly in the codebase. Feel free to experiment using a trial-and-error approach: modify the code, run the application locally, and observe the changes in the browser to verify that everything works as expected. Follow these guidelines:
+Make the necessary changes directly in the codebase. Feel free to experiment, run the application locally, and verify your changes in the browser.
+
+Follow these guidelines:
+
 - Follow the existing code structure and conventions.
 - Write readable and maintainable code.
 - Avoid unnecessary modifications.
@@ -105,28 +138,33 @@ You may also use other prefixes depending on the nature of your issue:
 - Test your changes locally.
 - Avoid introducing breaking changes.
 
-7. Commit your changes with a proper description of your changes.
-   Example:
-   ```bash
-   git add .
-   git commit -m "fix: improve navbar responsiveness"
-   git commit -m "feat: add user authentication"
-   git commit -m "docs: update contributing guidelines"
-   ```
+### 7. Commit and Push Your Changes
 
-8. Submit a Pull Request to the original repository by following these guidelines:
-- Push your branch to your fork.
-   ```bash
-   git push origin your-branch-name
-   ```
+Stage and commit your changes with a descriptive commit message:
+
+```bash
+git add .
+git commit -m "fix: improve navbar responsiveness"
+```
+
+Push your branch to your fork:
+
+```bash
+git push origin your-branch-name
+```
+
+### 8. Open a Pull Request
+
+Submit a Pull Request to the original repository by following these guidelines:
+
 - Open a Pull Request against the original repository.
 - Provide a descriptive PR title.
 - Explain what changes you made and why.
-- Link the related issue using Closes #issue-number.
+- Link the related issue using `Closes #issue-number`.
 - Include screenshots or recordings for UI changes.
 - Respond to review comments and make requested changes.
 
-### Pull Request Checklist
+#### Pull Request Checklist
 
 Before submitting your PR, make sure:
 
@@ -138,10 +176,11 @@ Before submitting your PR, make sure:
 - [ ] I have included screenshots for UI changes, where applicable.
 - [ ] I have linked the relevant issue.
 
-9. Wait for the maintainers to review your Pull Request. Make any additional changes requested during the review process and ensure that all required checks pass before your contribution is merged.
+### 9. Code Review and Merge
+
+Wait for the maintainers to review your Pull Request. Make any additional changes requested during the review process and ensure that all required checks pass before your contribution is merged.
 
 ## Before Submitting
-
 
 - Review the [GNU AGPL v3.0 licence](LICENSE).
 - Make sure added dependencies are compatible with AGPL-3.0-only and preserve their own licence metadata and notices.
