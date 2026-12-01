@@ -17,8 +17,8 @@ This policy applies prospectively to contributions submitted after it is publish
 - [Development](#development)
   - [Fork and Clone the Repository](#1-fork-and-clone-the-repository)
   - [Set Up the Development Environment](#2-set-up-the-development-environment)
-  - [Run the Project Locally](#3-run-the-project-locally)
-  - [Useful Development Commands](#4-useful-development-commands)
+  - [Useful Development Commands](#3-useful-development-commands)
+  - [Run the Project Locally](#4-run-the-project-locally)
   - [Create a New Branch](#5-create-a-new-branch)
   - [Implement Your Changes](#6-implement-your-changes)
   - [Commit and Push Your Changes](#7-commit-and-push-your-changes)
@@ -87,7 +87,16 @@ Once Node.js and npm are installed, install the project dependencies:
 npm install
 ```
 
-### 3. Run the Project Locally
+### 3. Useful Development Commands
+
+| Command | Description |
+|:---|:---|
+| `npm install` | Install project dependencies |
+| `npm test` | Run automated tests |
+| `npm run lint` | Check code quality and formatting |
+| `npm run build` | Create a production build |
+
+### 4. Run the Project Locally
 
 Start the development server:
 
@@ -96,16 +105,6 @@ npm run dev
 ```
 
 Open the local URL displayed in your terminal to explore the project and test its UI, UX, features, and functionality.
-
-### 4. Useful Development Commands
-
-| Command | Description |
-|:---|:---|
-| `npm install` | Install project dependencies |
-| `npm run dev` | Start the development server |
-| `npm test` | Run automated tests |
-| `npm run lint` | Check code quality and formatting |
-| `npm run build` | Create a production build |
 
 ### 5. Create a New Branch
 
