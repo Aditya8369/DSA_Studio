@@ -83,7 +83,7 @@ Before picking up an issue, please make sure to follow these guidelines:
    ```bash
    git checkout -b fix/description-of-your-issue
    ``` 
- ```markdown
+
 You may also use other prefixes depending on the nature of your issue:
 
 | Prefix | Purpose | Example |
