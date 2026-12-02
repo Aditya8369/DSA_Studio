@@ -54,7 +54,7 @@ Code Review & Merge
 
 Before picking up an issue, please make sure to follow these guidelines:
 
-- Use a supported Node.js version (`>=20.0.0`), with `v24.x` recommended as specified in the `.nvmrc` and `package.json` files.
+- Use a supported Node.js version (`>=20.0.0`), with `v24.x` recommended as specified in the `package.json` file.
 - Check the existing issues to ensure that the same problem or feature hasn't already been reported.
 - Go through the project documentation to understand its structure and contribution guidelines.
 - If the maintainers require it, wait for the issue to be assigned to you before starting work.
@@ -77,7 +77,7 @@ cd <repository>
 
 ### 2. Set Up the Development Environment
 
-Make sure you have a supported Node.js version installed (`>=20.0.0`). Node.js `v24.x` is recommended, as specified in the `.nvmrc` and `package.json` files.
+Make sure you have a supported Node.js version installed (`>=20.0.0`). Node.js `v24.x` is recommended, as specified in the `package.json` file. 
 
 If Node.js is not installed, download it from [nodejs.org](https://nodejs.org/en/download).
 
