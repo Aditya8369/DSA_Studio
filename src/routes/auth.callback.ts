@@ -67,6 +67,17 @@ export const Route = createFileRoute("/auth/callback")({
           } = await supabase.auth.getUser();
 
           if (userError || !user) {
+            const { error: signOutError } = await supabase.auth.signOut({
+              scope: "local",
+            });
+
+            if (signOutError) {
+              console.error("[Auth] Invalid session cleanup failed", {
+                code: signOutError.code,
+                status: signOutError.status,
+              });
+            }
+
             return redirectToLogin("invalid_session");
           }
           const { initializeProfile } = await import("@/lib/auth/profile.server");
@@ -76,15 +87,19 @@ export const Route = createFileRoute("/auth/callback")({
           } catch {
             // Do not continue into private functionality
             // with an incomplete profile.
-            await supabase.auth.signOut({
+            const { error: signOutError } = await supabase.auth.signOut({
               scope: "local",
             });
 
+            if (signOutError) {
+              console.error("[Auth] Profile failure cleanup failed", {
+                code: signOutError.code,
+                status: signOutError.status,
+              });
+            }
+
             return redirectToLogin("profile_init_failed");
           }
-
-          // Profile initialization will be added
-          // after verifying the existing profiles schema.
 
           return redirectTo(next);
         } catch {

@@ -49,7 +49,9 @@ function LoginPage() {
   const { isAuthenticated } = useAuth();
 
   const errorMessage = error
-    ? (errorMessages[error] ?? "Something went wrong. Please try again.")
+    ? Object.hasOwn(errorMessages, error)
+      ? errorMessages[error]
+      : "Something went wrong. Please try again."
     : null;
 
   return (
