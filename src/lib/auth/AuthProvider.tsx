@@ -11,6 +11,7 @@ import { getSupabaseBrowserClient } from "../supabase/client";
 import { useRef } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { resolveSessionState } from "./session-state";
+import { redirectAfterSignOut } from "./navigation";
 
 interface AuthProviderProps {
   children: ReactNode;
@@ -121,7 +122,7 @@ export function AuthProvider({ children, initialUser }: AuthProviderProps) {
       setStatus("unauthenticated");
 
       // Reload a public route and discard private in-memory state.
-      window.location.replace("/");
+      redirectAfterSignOut();
     } catch (err) {
       setError("Unable to sign out. Please try again.");
       throw err;
