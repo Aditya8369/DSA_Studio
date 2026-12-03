@@ -84,9 +84,13 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   loader: async () => {
-    const user = await getCurrentUser();
+    try {
+      const user = await getCurrentUser();
 
-    return { user };
+      return { user };
+    } catch {
+      return { user: null };
+    }
   },
   head: () => ({
     meta: [

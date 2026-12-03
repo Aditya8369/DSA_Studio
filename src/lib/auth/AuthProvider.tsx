@@ -21,7 +21,7 @@ export function AuthProvider({ children, initialUser }: AuthProviderProps) {
   const [user, setUser] = useState<AuthUser | null>(initialUser);
 
   const [status, setStatus] = useState<AuthStatus>(
-    !isAuthConfigured ? "unavailable" : initialUser ? "authenticated" : "loading",
+    !isAuthConfigured ? "unavailable" : initialUser ? "authenticated" : "unauthenticated",
   );
 
   const [error, setError] = useState<string | null>(null);
