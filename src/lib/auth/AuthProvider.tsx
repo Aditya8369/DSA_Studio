@@ -10,6 +10,7 @@ import type { AuthStatus, AuthUser } from "./types";
 import { getSupabaseBrowserClient } from "../supabase/client";
 import { useRef } from "react";
 import { useRouter } from "@tanstack/react-router";
+import { resolveSessionState } from "./session-state";
 
 interface AuthProviderProps {
   children: ReactNode;
@@ -47,9 +48,10 @@ export function AuthProvider({ children, initialUser }: AuthProviderProps) {
 
       previousUserId.current = currentUserId;
 
-      setUser(currentUser);
+      const state = resolveSessionState(currentUser);
 
-      setStatus(currentUser ? "authenticated" : "unauthenticated");
+      setUser(state.user);
+      setStatus(state.status);
 
       setError(null);
 

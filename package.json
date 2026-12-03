@@ -12,9 +12,10 @@
     "build": "vite build",
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
-    "test": "node tests/data-safety.test.mjs && node tests/cross-tab.test.mjs && node tests/visualizations.test.mjs",
+    "test": "node tests/data-safety.test.mjs && node tests/cross-tab.test.mjs && node tests/visualizations.test.mjs && npm run test:auth",
     "lint": "eslint .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "test:auth": "node --test tests/auth-redirect.test.mjs tests/auth-state.test.mjs tests/protected-route.test.mjs tests/profile-init.test.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
