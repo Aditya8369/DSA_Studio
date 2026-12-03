@@ -69,6 +69,19 @@ export const Route = createFileRoute("/auth/callback")({
           if (userError || !user) {
             return redirectToLogin("invalid_session");
           }
+          const { initializeProfile } = await import("@/lib/auth/profile.server");
+
+          try {
+            await initializeProfile(supabase, user);
+          } catch {
+            // Do not continue into private functionality
+            // with an incomplete profile.
+            await supabase.auth.signOut({
+              scope: "local",
+            });
+
+            return redirectToLogin("profile_init_failed");
+          }
 
           // Profile initialization will be added
           // after verifying the existing profiles schema.

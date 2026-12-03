@@ -8,6 +8,8 @@ import { mapAuthUser } from "./user";
 import type { AuthStatus, AuthUser } from "./types";
 
 import { getSupabaseBrowserClient } from "../supabase/client";
+import { useRef } from "react";
+import { useRouter } from "@tanstack/react-router";
 
 interface AuthProviderProps {
   children: ReactNode;
@@ -22,7 +24,9 @@ export function AuthProvider({ children, initialUser }: AuthProviderProps) {
   );
 
   const [error, setError] = useState<string | null>(null);
+  const router = useRouter();
 
+  const previousUserId = useRef<string | null>(initialUser?.id ?? null);
   useEffect(() => {
     if (!isAuthConfigured) {
       return;
@@ -30,22 +34,39 @@ export function AuthProvider({ children, initialUser }: AuthProviderProps) {
 
     const supabase = getSupabaseBrowserClient();
 
+    let invalidationTimer: ReturnType<typeof setTimeout> | undefined;
+
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
       const currentUser = session?.user ? mapAuthUser(session.user) : null;
+
+      const currentUserId = currentUser?.id ?? null;
+
+      const identityChanged = previousUserId.current !== currentUserId;
+
+      previousUserId.current = currentUserId;
 
       setUser(currentUser);
 
       setStatus(currentUser ? "authenticated" : "unauthenticated");
 
       setError(null);
+
+      if (identityChanged) {
+        clearTimeout(invalidationTimer);
+
+        invalidationTimer = setTimeout(() => {
+          void router.invalidate();
+        }, 0);
+      }
     });
 
     return () => {
+      clearTimeout(invalidationTimer);
       subscription.unsubscribe();
     };
-  }, []);
+  }, [router]);
 
   async function signInWithGitHub(next = "/") {
     setError(null);

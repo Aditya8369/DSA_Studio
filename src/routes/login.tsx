@@ -22,6 +22,8 @@ const errorMessages: Record<string, string> = {
   invalid_session: "Unable to establish your session. Please sign in again.",
 
   auth_unavailable: "Authentication is currently unavailable.",
+
+  profile_init_failed: "Unable to initialize your profile. Please try signing in again.",
 };
 
 export const Route = createFileRoute("/login")({
