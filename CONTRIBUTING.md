@@ -23,8 +23,9 @@ This policy applies prospectively to contributions submitted after it is publish
   - [Implement Your Changes](#6-implement-your-changes)
   - [Commit and Push Your Changes](#7-commit-and-push-your-changes)
   - [Open a Pull Request](#8-open-a-pull-request)
-  - [Code Review and Merge](#9-code-review-and-merge)
   - [Pull Request Checklist](#pull-request-checklist)
+  - [Code Review and Merge](#9-code-review-and-merge)
+- [Adding New Problems](#adding-new-problems)
 - [Before Submitting](#before-submitting)
 - [Thank You](#thank-you)
 
@@ -54,13 +55,14 @@ Code Review & Merge
 
 Before picking up an issue, please make sure to follow these guidelines:
 
-- Use a supported Node.js version (`>=20.0.0`), with `v24.x` recommended as specified in the `package.json` file.
+- Use a supported Node.js version (`^20.19.0 || >=22.12.0`), as specified in the `package.json` file. Node.js `22.12+` is recommended to match the project's CI environment.
 - Check the existing issues to ensure that the same problem or feature hasn't already been reported.
 - Go through the project documentation to understand its structure and contribution guidelines.
 - If the maintainers require it, wait for the issue to be assigned to you before starting work.
 - Create a separate Pull Request for each issue. Avoid combining multiple issues into a single PR.
 - Keep every Pull Request focused on one specific feature or bug fix.
 - For major features or changes to the project architecture, open an issue first and discuss your proposal with the maintainers before implementation.
+- The `main` branch is synced with Lovable. Keep `main` in a working and buildable state at all times. Ensure your changes pass the required checks and build successfully before submitting a Pull Request.
 
 ## Development
 
@@ -77,24 +79,27 @@ cd <repository>
 
 ### 2. Set Up the Development Environment
 
-Make sure you have a supported Node.js version installed (`>=20.0.0`). Node.js `v24.x` is recommended, as specified in the `package.json` file. 
+Make sure you have a supported Node.js version installed (`^20.19.0 || >=22.12.0`). Node.js `22.12+` is recommended to match the project's CI environment.
 
 If Node.js is not installed, download it from [nodejs.org](https://nodejs.org/en/download).
 
-Once Node.js and npm are installed, install the project dependencies:
+Install project dependencies using `npm ci` to ensure a clean, reproducible installation based on the existing lockfile without modifying it.
 
 ```bash
-npm install
+npm ci
 ```
 
 ### 3. Useful Development Commands
 
 | Command | Description |
 |:---|:---|
-| `npm install` | Install project dependencies |
+| `npm ci` | Install project dependencies using the lockfile |
 | `npm test` | Run automated tests |
 | `npm run lint` | Check code quality and formatting |
+| `npm run format` | Format the codebase |
+| `npx tsc --noEmit` | Check TypeScript types without generating output files |
 | `npm run build` | Create a production build |
+| `npm run dev` | Start the development server |
 
 ### 4. Run the Project Locally
 
@@ -116,13 +121,13 @@ git checkout -b fix/description-of-your-issue
 
 Choose a prefix based on the type of contribution:
 
-| Prefix | Purpose | Example |
-|:---|:---|:---|
-| `feat/` | New features | `feat/user-authentication` |
-| `fix/` | Bug fixes | `fix/navbar-responsiveness` |
-| `docs/` | Documentation changes | `docs/update-contributing` |
-| `style/` | UI and styling changes | `style/improve-search-bar` |
-| `refactor/` | Code improvements | `refactor/api-structure` |
+| Prefix      | Purpose                | Example                     |
+| :---------- | :--------------------- | :-------------------------- |
+| `feat/`     | New features           | `feat/user-authentication`  |
+| `fix/`      | Bug fixes              | `fix/navbar-responsiveness` |
+| `docs/`     | Documentation changes  | `docs/update-contributing`  |
+| `style/`    | UI and styling changes | `style/improve-search-bar`  |
+| `refactor/` | Code improvements      | `refactor/api-structure`    |
 
 ### 6. Implement Your Changes
 
@@ -178,6 +183,39 @@ Before submitting your PR, make sure:
 ### 9. Code Review and Merge
 
 Wait for the maintainers to review your Pull Request. Make any additional changes requested during the review process and ensure that all required checks pass before your contribution is merged.
+
+## Adding New Problems
+
+1. **Fork the repository** on GitHub.
+2. **Clone your fork** locally:
+   ```bash
+   git clone https://github.com/YOUR_USERNAME/DSA_Studio.git
+   cd DSA_Studio
+   ```
+3. **Edit the problem catalogs** in `src/data/problems.ts` or `src/data/dsa-topics.ts`:
+   ```typescript
+   p(
+     "unique-problem-slug",
+     "Problem Title",
+     "https://leetcode.com/problems/your-problem-slug/",
+     "LeetCode", // or "GFG" / "CSES" / "AtCoder"
+     "Medium", // "Easy" | "Medium" | "Hard"
+   );
+   ```
+4. **Test your changes** locally:
+   ```bash
+   npm run build
+   npm run lint
+   ```
+5. **Commit and push** to your fork:
+   ```bash
+   git checkout -b feat/add-topic-problems
+   git commit -m "feat: add [Problem Name] to [Topic]"
+   git push origin feat/add-topic-problems
+   ```
+6. **Open a Pull Request** to the `main` branch of `https://github.com/KanishJebaMathewM/DSA_Studio`.
+
+> 💡 **Tip:** Have questions or want to discuss an idea before opening a PR? Join our [Discord community](https://discord.gg/7MhyE48Au) and talk directly with the maintainers and contributors!
 
 ## Before Submitting
 
