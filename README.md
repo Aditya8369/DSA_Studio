@@ -32,7 +32,12 @@ VITE_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
 6. Configure the allowed redirect URLs in Supabase:
 
    - Local: `http://localhost:8080/auth/callback`
+   - Local with query parameters: `http://localhost:8080/auth/callback?**`
    - Production: `https://<your-domain>/auth/callback`
+
+   The query-compatible local entry is required because the
+   authentication flow includes a dynamic `next` query parameter
+   to preserve the intended destination after sign-in.
 
 7. Set the Supabase Site URL to the appropriate application origin.
 
