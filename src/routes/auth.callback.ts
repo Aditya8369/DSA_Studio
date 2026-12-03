@@ -59,10 +59,33 @@ export const Route = createFileRoute("/auth/callback")({
           return redirectToLogin("missing_code");
         }
 
-        try {
-          const { getSupabaseServerClient } = await import("@/lib/supabase/server");
+        let discardSessionCookies: (() => void) | undefined;
 
-          const supabase = getSupabaseServerClient();
+        try {
+          const { createCallbackSupabaseClient } = await import("@/lib/supabase/server");
+
+          const callbackClient = createCallbackSupabaseClient();
+
+          const { supabase, commitSessionCookies } = callbackClient;
+
+          discardSessionCookies = callbackClient.discardSessionCookies;
+
+          async function clearFailedSession() {
+            try {
+              const { error: signOutError } = await supabase.auth.signOut({
+                scope: "local",
+              });
+
+              if (signOutError) {
+                console.error("[Auth] Session cleanup failed", {
+                  code: signOutError.code,
+                  status: signOutError.status,
+                });
+              }
+            } catch {
+              console.error("[Auth] Session cleanup failed");
+            }
+          }
 
           const { error } = await supabase.auth.exchangeCodeForSession(code);
 
@@ -76,43 +99,34 @@ export const Route = createFileRoute("/auth/callback")({
           } = await supabase.auth.getUser();
 
           if (userError || !user) {
-            const { error: signOutError } = await supabase.auth.signOut({
-              scope: "local",
-            });
-
-            if (signOutError) {
-              console.error("[Auth] Invalid session cleanup failed", {
-                code: signOutError.code,
-                status: signOutError.status,
-              });
-            }
+            await clearFailedSession();
 
             return redirectToLogin("invalid_session");
           }
+
           const { initializeProfile } = await import("@/lib/auth/profile.server");
 
           try {
             await initializeProfile(supabase, user);
           } catch {
-            // Do not continue into private functionality
-            // with an incomplete profile.
-            const { error: signOutError } = await supabase.auth.signOut({
-              scope: "local",
-            });
-
-            if (signOutError) {
-              console.error("[Auth] Profile failure cleanup failed", {
-                code: signOutError.code,
-                status: signOutError.status,
-              });
-            }
+            await clearFailedSession();
 
             return redirectToLogin("profile_init_failed");
           }
 
-          return redirectTo(next);
+          // Publish session cookies only after
+          // successful profile initialization.
+          const response = redirectTo(next);
+
+          commitSessionCookies();
+
+          return response;
         } catch {
           return redirectToLogin("authentication_failed");
+        } finally {
+          // Discard any remaining unpublished cookies
+          // on unsuccessful callback paths.
+          discardSessionCookies?.();
         }
       },
     },
