@@ -6,6 +6,15 @@ import { getSafeRedirect } from "@/lib/auth/redirect";
 export const Route = createFileRoute("/auth/callback")({
   server: {
     handlers: {
+      HEAD: () =>
+        new Response(null, {
+          status: 204,
+          headers: {
+            "Cache-Control": "private, no-store",
+            "Referrer-Policy": "no-referrer",
+          },
+        }),
+
       GET: async ({ request }) => {
         const url = new URL(request.url);
 
