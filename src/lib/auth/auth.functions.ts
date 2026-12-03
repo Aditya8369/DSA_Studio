@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeader } from "@tanstack/react-start/server";
+import { isAuthSessionMissingError } from "@supabase/supabase-js";
 
 import { isAuthConfigured } from "./config";
 import { mapAuthUser } from "./user";
@@ -16,24 +17,29 @@ export const getCurrentUser = createServerFn({
     return null;
   }
 
-  try {
-    const { getSupabaseServerClient } = await import("../supabase/server");
+  const { getSupabaseServerClient } = await import("../supabase/server");
 
-    const supabase = getSupabaseServerClient();
+  const supabase = getSupabaseServerClient();
 
-    const {
-      data: { user },
-      error,
-    } = await supabase.auth.getUser();
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser();
 
-    if (error || !user) {
+  if (error) {
+    if (isAuthSessionMissingError(error)) {
       return null;
     }
 
-    return mapAuthUser(user);
-  } catch {
-    return null;
+    console.error("[Auth] Session verification failed", {
+      code: error.code,
+      status: error.status,
+    });
+
+    throw new Error("Unable to verify your session. Please try again.");
   }
+
+  return user ? mapAuthUser(user) : null;
 });
 
 export const getPrivateUser = createServerFn({
