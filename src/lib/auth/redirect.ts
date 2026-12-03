@@ -27,11 +27,14 @@ export function getSafeRedirect(next?: string | null): string {
     const base = "https://internal.invalid";
     const url = new URL(next, base);
 
+    // Normalize only for authentication route comparisons.
+    const pathname = decodeURI(url.pathname).toLowerCase().replace(/\/+$/, "");
+
     if (
       url.origin !== base ||
       url.pathname.startsWith("//") ||
-      url.pathname === "/login" ||
-      url.pathname === "/auth/callback"
+      pathname === "/login" ||
+      pathname === "/auth/callback"
     ) {
       return fallback;
     }

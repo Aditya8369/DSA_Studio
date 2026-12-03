@@ -53,3 +53,35 @@ test("handles missing redirect destinations", () => {
   assert.equal(getSafeRedirect(undefined), "/");
   assert.equal(getSafeRedirect(""), "/");
 });
+
+test("rejects case-insensitive login aliases", () => {
+  assert.equal(getSafeRedirect("/LOGIN"), "/");
+  assert.equal(getSafeRedirect("/Login"), "/");
+  assert.equal(getSafeRedirect("/LOGIN?next=/workspace"), "/");
+});
+
+test("rejects case-insensitive callback aliases", () => {
+  assert.equal(getSafeRedirect("/AUTH/CALLBACK"), "/");
+  assert.equal(getSafeRedirect("/Auth/Callback"), "/");
+  assert.equal(getSafeRedirect("/AUTH/CALLBACK?code=test#section"), "/");
+});
+
+test("rejects auth routes with trailing slashes", () => {
+  assert.equal(getSafeRedirect("/login/"), "/");
+  assert.equal(getSafeRedirect("/LOGIN/"), "/");
+  assert.equal(getSafeRedirect("/auth/callback/"), "/");
+  assert.equal(getSafeRedirect("/AUTH/CALLBACK/"), "/");
+});
+
+test("rejects percent-encoded authentication route aliases", () => {
+  assert.equal(getSafeRedirect("/%6Cogin"), "/");
+  assert.equal(getSafeRedirect("/auth/%63allback"), "/");
+});
+
+test("preserves case, query parameters and fragments for allowed routes", () => {
+  const destination = "/Practice?topic=Arrays#BinarySearch";
+
+  assert.equal(getSafeRedirect(destination), destination);
+  assert.equal(getSafeRedirect("/topics/login"), "/topics/login");
+  assert.equal(getSafeRedirect("/login-help"), "/login-help");
+});
