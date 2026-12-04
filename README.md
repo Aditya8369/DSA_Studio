@@ -1,7 +1,5 @@
 <img width="1672" height="941" alt="dsa-studio-readme-hero" src="https://github.com/user-attachments/assets/f4b16a1b-b08c-4a18-90cc-00117cff487e" />
 
-
-
 # 🚀 DSA Studio — Data Structures & Algorithms Practice Tracker
 
 <div align="center">
@@ -36,6 +34,7 @@ We have an active Discord server for discussing **DSA Studio**, sharing intervie
 </div>
 
 **Why join?**
+
 - 💬 **DSA Discussions:** Ask questions, share problem solutions, and explore optimal time/space complexity approaches.
 - 🤝 **Open-Source Collaboration:** Discuss issues, feature requests, and contribute to DSA Studio alongside fellow developers.
 - 🚀 **Explore Other Projects:** Brainstorm, share, and collaborate on other exciting open-source initiatives and developer tools.
@@ -70,6 +69,7 @@ We have an active Discord server for discussing **DSA Studio**, sharing intervie
 ## 🎯 Overview & Mission
 
 When preparing for technical interviews or competitive programming, learners often face common hurdles:
+
 - **Overwhelming volume:** Thousands of scattered problems without clear logical prerequisites.
 - **Lack of continuity:** Jumping haphazardly between unrelated topics without solidifying core mental models.
 - **Retention loss:** Forgetting solved problems due to the absence of spaced repetition and targeted revision.
@@ -192,14 +192,14 @@ Foundation (Phases 1–8)  ──►  Intermediate (Phases 9–15)  ──►  A
 
 ## 🏛️ Classical Algorithm Coverage
 
-| Category | Classical Algorithms Included |
-| :--- | :--- |
-| **Shortest Path** | Dijkstra's Algorithm, Bellman-Ford, Floyd-Warshall |
-| **Minimum Spanning Tree** | Kruskal's Algorithm, Prim's Algorithm, Disjoint Set Union (DSU) |
+| Category                  | Classical Algorithms Included                                                                         |
+| :------------------------ | :---------------------------------------------------------------------------------------------------- |
+| **Shortest Path**         | Dijkstra's Algorithm, Bellman-Ford, Floyd-Warshall                                                    |
+| **Minimum Spanning Tree** | Kruskal's Algorithm, Prim's Algorithm, Disjoint Set Union (DSU)                                       |
 | **Graph Traversal & SCC** | Breadth-First Search, Depth-First Search, Kahn's Topological Sort, Tarjan's SCC, Kosaraju's Algorithm |
-| **String Matching** | Knuth-Morris-Pratt (KMP), Rabin-Karp Rolling Hash, Z-Algorithm, Manacher's Algorithm |
-| **Optimization & DP** | Kadane's Algorithm, 0/1 Knapsack, Unbounded Knapsack, LIS, LCS, MCM, Bitmask DP |
-| **Range Queries** | Fenwick Tree (Binary Indexed Tree), Segment Tree with Lazy Propagation |
+| **String Matching**       | Knuth-Morris-Pratt (KMP), Rabin-Karp Rolling Hash, Z-Algorithm, Manacher's Algorithm                  |
+| **Optimization & DP**     | Kadane's Algorithm, 0/1 Knapsack, Unbounded Knapsack, LIS, LCS, MCM, Bitmask DP                       |
+| **Range Queries**         | Fenwick Tree (Binary Indexed Tree), Segment Tree with Lazy Propagation                                |
 
 ---
 
@@ -273,6 +273,15 @@ DSA_Studio/
 
 ## ⚡ Getting Started
 
+## Database Development
+
+DSA Studio uses Supabase PostgreSQL with version-controlled
+database migrations and ownership-based Row-Level Security.
+
+See the [Database Development Guide](docs/database.md)
+for local setup, database architecture, migration instructions,
+environment configuration, and security testing.
+
 ### Prerequisites
 
 - **Node.js**: `^20.19.0 || >=22.12.0`
@@ -281,17 +290,20 @@ DSA_Studio/
 ### Installation & Local Run
 
 1. **Clone the repository:**
+
    ```bash
    git clone https://github.com/KanishJebaMathewM/DSA_Studio.git
    cd DSA_Studio
    ```
 
 2. **Install dependencies:**
+
    ```bash
    npm ci
    ```
 
 3. **Start the development server:**
+
    ```bash
    npm run dev
    ```
@@ -301,14 +313,14 @@ DSA_Studio/
 
 ### Available Scripts
 
-| Script | Purpose |
-| :--- | :--- |
-| `npm run dev` | Starts the Vite development server with hot-reload |
-| `npm run build` | Builds the client and server output for production |
-| `npm run preview` | Previews the production build locally |
-| `npm test` | Runs data-safety regression tests |
-| `npm run lint` | Runs ESLint across the codebase |
-| `npm run format` | Formats all files using Prettier |
+| Script            | Purpose                                            |
+| :---------------- | :------------------------------------------------- |
+| `npm run dev`     | Starts the Vite development server with hot-reload |
+| `npm run build`   | Builds the client and server output for production |
+| `npm run preview` | Previews the production build locally              |
+| `npm test`        | Runs data-safety regression tests                  |
+| `npm run lint`    | Runs ESLint across the codebase                    |
+| `npm run format`  | Formats all files using Prettier                   |
 
 **Note:** The data-safety tests require Node.js `v22.6.0` or later, or Bun, because they import TypeScript files directly.
 
@@ -347,8 +359,8 @@ Contributions are warmly welcomed! Whether you want to add new curated problems,
      "Problem Title",
      "https://leetcode.com/problems/your-problem-slug/",
      "LeetCode", // or "GFG" / "CSES" / "AtCoder"
-     "Medium"    // "Easy" | "Medium" | "Hard"
-   )
+     "Medium", // "Easy" | "Medium" | "Hard"
+   );
    ```
 4. **Test your changes** locally:
    ```bash
