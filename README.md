@@ -1,5 +1,58 @@
 <img width="1672" height="941" alt="dsa-studio-readme-hero" src="https://github.com/user-attachments/assets/f4b16a1b-b08c-4a18-90cc-00117cff487e" />
 
+## Authentication Setup (Optional)
+
+DSA Studio supports GitHub authentication using Supabase. Users can continue accessing core DSA learning features without signing in.
+
+### Environment Variables
+
+Copy `.env.example` to `.env.local`:
+
+```bash
+cp .env.example .env.local
+```
+
+Configure the following environment variables:
+
+```env
+VITE_SUPABASE_URL=https://your-project.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
+```
+
+### GitHub OAuth Configuration
+
+1. Create a Supabase project.
+2. Create a GitHub OAuth application.
+3. Enable the GitHub authentication provider in Supabase.
+4. Configure the GitHub client ID and client secret in Supabase.
+5. Set the GitHub OAuth authorization callback URL:
+
+   `https://<project-ref>.supabase.co/auth/v1/callback`
+
+6. Configure the allowed redirect URLs in Supabase:
+
+   - Local: `http://localhost:8080/auth/callback`
+   - Local with query parameters: `http://localhost:8080/auth/callback?**`
+   - Production: `https://<your-domain>/auth/callback`
+
+   The query-compatible local entry is required because the
+   authentication flow includes a dynamic `next` query parameter
+   to preserve the intended destination after sign-in.
+
+7. Set the Supabase Site URL to the appropriate application origin.
+
+### Database Requirements
+
+Profile initialization requires the Supabase database schema and RLS policies. See the [Database Development Guide](docs/database.md) for setup instructions.
+
+### Security
+
+- Never commit `.env.local` or private credentials.
+- Only use the public Supabase publishable key in the frontend.
+- Keep GitHub client secrets and Supabase service-role keys private.
+- Authentication remains optional when Supabase is not configured.
+
+
 # 🚀 DSA Studio — Data Structures & Algorithms Practice Tracker
 
 <div align="center">

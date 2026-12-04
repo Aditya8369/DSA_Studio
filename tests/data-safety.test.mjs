@@ -10,7 +10,6 @@
  */
 
 import assert from "node:assert/strict";
-
 // --- 1. Set up storage mock on globalThis before store interactions ---
 let store = {};
 const mockLocalStorage = {
@@ -27,9 +26,24 @@ const mockLocalStorage = {
 };
 
 globalThis.localStorage = mockLocalStorage;
+const eventTarget = new EventTarget();
 globalThis.window = {
   localStorage: mockLocalStorage,
+  addEventListener: eventTarget.addEventListener.bind(eventTarget),
+
+  removeEventListener: eventTarget.removeEventListener.bind(eventTarget),
+
+  dispatchEvent: eventTarget.dispatchEvent.bind(eventTarget),
 };
+
+// Use synchronous storage commits for this test suite.
+// Web Locks behavior is tested separately in cross-tab.test.mjs.
+Object.defineProperty(globalThis, "navigator", {
+  configurable: true,
+  value: {
+    locks: undefined,
+  },
+});
 
 // Seed realistic pre-existing data (mimics production dsa-sheet-progress-v1)
 const SEED_DATA = {
