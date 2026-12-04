@@ -43,7 +43,7 @@ VITE_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
 
 ### Database Requirements
 
-Profile initialization requires the Supabase database schema and RLS policies associated with issue #37.
+Profile initialization requires the Supabase database schema and RLS policies. See the [Database Development Guide](docs/database.md) for setup instructions.
 
 ### Security
 
@@ -51,6 +51,7 @@ Profile initialization requires the Supabase database schema and RLS policies as
 - Only use the public Supabase publishable key in the frontend.
 - Keep GitHub client secrets and Supabase service-role keys private.
 - Authentication remains optional when Supabase is not configured.
+
 
 # 🚀 DSA Studio — Data Structures & Algorithms Practice Tracker
 
@@ -324,6 +325,15 @@ DSA_Studio/
 ---
 
 ## ⚡ Getting Started
+
+## Database Development
+
+DSA Studio uses Supabase PostgreSQL with version-controlled
+database migrations and ownership-based Row-Level Security.
+
+See the [Database Development Guide](docs/database.md)
+for local setup, database architecture, migration instructions,
+environment configuration, and security testing.
 
 ### Prerequisites
 
