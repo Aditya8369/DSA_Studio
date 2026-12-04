@@ -60,7 +60,8 @@ function ProgressPage() {
     anchor.href = url;
     anchor.download = `dsa-progress-${datePart}.json`;
     anchor.click();
-    URL.revokeObjectURL(url);
+    // Let the browser start consuming the blob before releasing its URL.
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
     toast.success("Progress exported.");
   };
 
@@ -122,7 +123,7 @@ function ProgressPage() {
     .slice(0, 3);
 
   const recent = Object.entries(progress)
-    .filter(([, e]) => e.completedAt)
+    .filter(([id, e]) => PROBLEM_MAP[id] && e.completedAt)
     .sort((a, b) => new Date(b[1].completedAt!).getTime() - new Date(a[1].completedAt!).getTime())
     .slice(0, 8);
 

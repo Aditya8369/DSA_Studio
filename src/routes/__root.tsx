@@ -19,6 +19,7 @@ import { SidebarProvider, useSidebar } from "@/components/ui/sidebar";
 import { PersistentWorkspaceLayout } from "@/components/AppShell";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
+import { Toaster } from "@/components/ui/sonner";
 
 function NotFoundComponent() {
   return (
@@ -162,6 +163,7 @@ function RootComponent() {
               <PersistentWorkspaceLayout>
                 <Outlet />
               </PersistentWorkspaceLayout>
+              <Toaster />
               <Analytics />
               <SpeedInsights />
             </SidebarProvider>
