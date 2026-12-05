@@ -42,8 +42,16 @@ function ProfilePage() {
   const stats = getActivityStats(progress);
   const statCards = [
     { label: "Solved", value: solvedCount, icon: CheckCircle2 },
-    { label: "Current streak", value: `${stats.currentStreak} days`, icon: Flame },
-    { label: "Longest streak", value: `${stats.longestStreak} days`, icon: Trophy },
+    {
+      label: "Current streak",
+      value: `${stats.currentStreak} ${stats.currentStreak === 1 ? "day" : "days"}`,
+      icon: Flame,
+    },
+    {
+      label: "Longest streak",
+      value: `${stats.longestStreak} ${stats.longestStreak === 1 ? "day" : "days"}`,
+      icon: Trophy,
+    },
     { label: "Active days", value: stats.activeDays, icon: CalendarDays },
   ];
 
@@ -103,7 +111,6 @@ function ProfilePage() {
               <h1 className="truncate text-2xl font-bold">{name}</h1>
               <p className="text-sm text-muted-foreground">@{user.username ?? "user"}</p>
               {joinDate && <p className="text-xs text-muted-foreground">Joined {joinDate}</p>}
-              {/* <p className="text-xs text-muted-foreground">Problems solved: {solvedCount}</p> */}
             </div>
           </div>
 
