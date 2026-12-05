@@ -23,7 +23,7 @@ describe("problem filters", () => {
   it("retains supported search values and ignores malformed or unrelated values", () => {
     expect(
       validateProblemFilters({ difficulty: "Easy", platform: "GFG", status: "revision" }),
-    ).toEqual({ difficulty: "Easy", platform: "GFG", status: "revision" });
+    ).toStrictEqual({ difficulty: "Easy", platform: "GFG", status: "revision" });
     expect(
       validateProblemFilters({
         difficulty: ["Easy"],
@@ -31,12 +31,12 @@ describe("problem filters", () => {
         status: false,
         topic: "graphs",
       }),
-    ).toEqual({});
+    ).toStrictEqual({});
   });
 
   it("preserves Revision's Unverified option", () => {
-    expect(validateProblemFilters({ difficulty: "Unverified" })).toEqual({});
-    expect(validateProblemFilters({ difficulty: "Unverified" }, true)).toEqual({
+    expect(validateProblemFilters({ difficulty: "Unverified" })).toStrictEqual({});
+    expect(validateProblemFilters({ difficulty: "Unverified" }, true)).toStrictEqual({
       difficulty: "Unverified",
     });
   });

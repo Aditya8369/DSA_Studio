@@ -42,12 +42,16 @@ function PracticePage() {
   const progress = useProgress();
   const { query, setQuery } = useGlobalSearch();
   const q = query.trim().toLowerCase();
-  const filters = Route.useSearch();
+  // TanStack merges the validated values back into the raw URL search.
+  const filters = Route.useSearch({ select: validateProblemFilters, structuralSharing: true });
   const navigate = Route.useNavigate();
   const filtersActive = Boolean(filters.difficulty || filters.platform || filters.status);
   const updateFilters = (update: ProblemFilterValues) =>
-    void navigate({ search: (previous) => ({ ...previous, ...update }) });
-  const clearFilters = () => void navigate({ search: {} });
+    void navigate({ search: (previous) => ({ ...validateProblemFilters(previous), ...update }) });
+  const clearFilters = () => {
+    setQuery("");
+    void navigate({ search: {} });
+  };
 
   const filteredTopics = useMemo(() => {
     return TOPICS.flatMap((topic) => {
@@ -121,14 +125,7 @@ function PracticePage() {
               : `No topics found matching "${query}". Try adjusting your keywords.`
           }
           action={
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setQuery("");
-                clearFilters();
-              }}
-            >
+            <Button variant="outline" size="sm" onClick={clearFilters}>
               {filtersActive ? "Clear filters" : "Clear search"}
             </Button>
           }

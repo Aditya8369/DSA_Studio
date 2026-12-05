@@ -22,11 +22,16 @@ import { useProgress } from "@/lib/progress-store";
 import { useGlobalSearch } from "@/lib/search-context";
 import { getVisualizationForProblem } from "@/lib/visualizations/registry";
 
+function validateRevisionSearch(
+  search: Record<string, unknown>,
+): ProblemFilterValues & { topic?: string } {
+  const filters = validateProblemFilters(search, true);
+  const topic = TOPICS.find(({ slug }) => slug === search.topic)?.slug;
+  return topic ? { ...filters, topic } : filters;
+}
+
 export const Route = createFileRoute("/revision")({
-  validateSearch: (search: Record<string, unknown>): ProblemFilterValues & { topic?: string } => ({
-    ...validateProblemFilters(search, true),
-    topic: TOPICS.find(({ slug }) => slug === search.topic)?.slug,
-  }),
+  validateSearch: validateRevisionSearch,
   head: () => ({
     meta: [
       { title: "Revision — DSA Studio" },
@@ -41,11 +46,11 @@ export const Route = createFileRoute("/revision")({
 function RevisionPage() {
   const progress = useProgress();
   const { query, setQuery } = useGlobalSearch();
-  const filters = Route.useSearch();
+  const filters = Route.useSearch({ select: validateRevisionSearch, structuralSharing: true });
   const navigate = Route.useNavigate();
   const topic = filters.topic ?? "all";
   const updateFilters = (update: ProblemFilterValues & { topic?: string }) =>
-    void navigate({ search: (previous) => ({ ...previous, ...update }) });
+    void navigate({ search: (previous) => ({ ...validateRevisionSearch(previous), ...update }) });
   const [view, setView] = useState("list");
   const q = query.trim().toLowerCase();
   const filtersActive = Boolean(

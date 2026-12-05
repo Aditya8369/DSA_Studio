@@ -51,7 +51,7 @@ export function validateProblemFilters(
   const filters: ProblemFilterValues = {};
   for (const key of FILTER_KEYS) {
     const value = filterOptions(key, includeUnverified).find(([option]) => option === search[key]);
-    filters[key] = value?.[0];
+    if (value) filters[key] = value[0];
   }
   return filters;
 }
