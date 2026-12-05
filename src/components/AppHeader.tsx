@@ -7,6 +7,7 @@ import { ThemeSelector } from "./ThemeSelector";
 import { SoundscapeControl } from "./SoundscapeControl";
 import { GitHubStarsButton } from "./GitHubStarsButton";
 import { useGlobalSearch } from "@/lib/search-context";
+import { UserMenu } from "@/components/auth/UserMenu";
 
 export function AppHeader({ title }: { title: string }) {
   const { query, setQuery } = useGlobalSearch();
@@ -194,6 +195,7 @@ export function AppHeader({ title }: { title: string }) {
           <SoundscapeControl />
           <ThemeSelector />
           <GitHubStarsButton />
+          <UserMenu />
         </div>
       </div>
     </header>
