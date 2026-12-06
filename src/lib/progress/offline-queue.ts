@@ -27,7 +27,12 @@ const operationSchema = z.discriminatedUnion("kind", [patchOperationSchema, rese
 
 export type ProgressOperation = z.infer<typeof operationSchema>;
 
-type QueueStorage = Pick<Storage, "length" | "key" | "getItem" | "setItem" | "removeItem">;
+export type QueueStorage = Pick<
+  Storage,
+  "length" | "key" | "getItem" | "setItem" | "removeItem"
+> & {
+  getKeysSnapshot?: () => string[];
+};
 
 export function getQueuePrefix(userId: string): string {
   return `${QUEUE_PREFIX}${userId}:`;
@@ -52,17 +57,27 @@ export function createOfflineQueue(
   const prefix = getQueuePrefix(userId);
 
   let lastSequence = 0;
+  function readStorageKeys(): string[] {
+    if (storage.getKeysSnapshot) {
+      return storage.getKeysSnapshot();
+    }
 
-  function read(): ProgressOperation[] {
     const keys: string[] = [];
+    const length = storage.length;
 
-    for (let i = 0; i < storage.length; i++) {
+    for (let i = 0; i < length; i++) {
       const key = storage.key(i);
 
-      if (key?.startsWith(prefix)) {
+      if (key !== null) {
         keys.push(key);
       }
     }
+
+    return keys;
+  }
+
+  function read(): ProgressOperation[] {
+    const keys = readStorageKeys().filter((key) => key.startsWith(prefix));
 
     const operations: ProgressOperation[] = [];
 

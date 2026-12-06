@@ -301,4 +301,86 @@ describe("progress storage fallback", () => {
 
     expect(fallback.hasVolatileData()).toBe(false);
   });
+
+  it("enumerates backing storage only once per queue read", () => {
+    const fallback = createProgressStorage(USER_A, localStorage);
+    const queue = createOfflineQueue(USER_A, fallback.storage);
+
+    for (let i = 0; i < 20; i++) {
+      queue.enqueuePatch(`problem-${i}`, {
+        completed: true,
+      });
+    }
+
+    const otherQueue = createOfflineQueue(USER_B, localStorage);
+
+    otherQueue.enqueuePatch("private-problem", {
+      notes: "Other account",
+    });
+
+    localStorage.setItem(GUEST_KEY, "guest-progress");
+
+    const totalKeys = localStorage.length;
+
+    const keySpy = vi.spyOn(Storage.prototype, "key");
+
+    expect(queue.read()).toHaveLength(20);
+
+    expect(keySpy).toHaveBeenCalledTimes(totalKeys);
+  });
+
+  it("includes durable and volatile operations in the same snapshot", () => {
+    const fallback = createProgressStorage(USER_A, localStorage);
+    const queue = createOfflineQueue(USER_A, fallback.storage);
+
+    const first = queue.enqueuePatch("two-sum", {
+      completed: true,
+    });
+
+    const storageSpy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("Storage unavailable");
+    });
+
+    const second = queue.enqueuePatch("two-sum", {
+      notes: "Pending note",
+    });
+
+    expect(fallback.hasVolatileData()).toBe(true);
+
+    expect(queue.read()).toEqual([first, second]);
+
+    storageSpy.mockRestore();
+
+    expect(fallback.flushVolatile()).toBe(true);
+
+    expect(queue.read()).toEqual([first, second]);
+
+    expect(fallback.hasVolatileData()).toBe(false);
+  });
+
+  it("observes operations added or acknowledged by another tab", () => {
+    const fallback = createProgressStorage(USER_A, localStorage);
+    const queue = createOfflineQueue(USER_A, fallback.storage);
+    const otherTab = createOfflineQueue(USER_A, localStorage);
+
+    const first = queue.enqueuePatch("two-sum", {
+      completed: true,
+    });
+
+    expect(queue.read()).toEqual([first]);
+
+    const second = otherTab.enqueuePatch("binary-search", {
+      bookmarked: true,
+    });
+
+    expect(queue.read()).toEqual([first, second]);
+
+    otherTab.acknowledge(first.id);
+
+    expect(queue.read()).toEqual([second]);
+
+    otherTab.acknowledge(second.id);
+
+    expect(queue.read()).toEqual([]);
+  });
 });

@@ -1,7 +1,5 @@
-import { getQueuePrefix } from "./offline-queue";
+import { getQueuePrefix, type QueueStorage } from "./offline-queue";
 import { progressSessionSchema } from "./progress.schemas";
-
-type QueueStorage = Pick<Storage, "length" | "key" | "getItem" | "setItem" | "removeItem">;
 
 /**
  * Access localStorage safely in restricted browsers.
@@ -41,11 +39,17 @@ export function createProgressStorage(userId: string, backing: QueueStorage | nu
     }
   }
 
+  /**
+   * Generate a fresh snapshot of account-specific
+   * durable and volatile storage keys.
+   */
   function keys(): string[] {
     const result = new Set<string>();
 
     if (backing) {
-      for (let i = 0; i < backing.length; i++) {
+      const length = backing.length;
+
+      for (let i = 0; i < length; i++) {
         const key = backing.key(i);
 
         if (key?.startsWith(prefix)) {
@@ -83,6 +87,10 @@ export function createProgressStorage(userId: string, backing: QueueStorage | nu
   }
 
   const storage: QueueStorage = {
+    getKeysSnapshot() {
+      return keys();
+    },
+
     get length() {
       return keys().length;
     },
