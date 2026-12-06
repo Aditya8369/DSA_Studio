@@ -251,4 +251,41 @@ describe("persistent progress queue", () => {
 
     expect(queue.read()).toEqual([operation]);
   });
+
+  it("rejects unsupported timestamp offsets before enqueueing", () => {
+    const queue = createOfflineQueue(USER_A, localStorage);
+
+    expect(() =>
+      queue.enqueuePatch("two-sum", {
+        completedAt: "2026-12-05T10:00:00+16:00",
+      }),
+    ).toThrow();
+
+    expect(() =>
+      queue.enqueuePatch("two-sum", {
+        lastRevisedAt: "2026-12-05T10:00:00-16:00",
+      }),
+    ).toThrow();
+
+    expect(queue.read()).toHaveLength(0);
+
+    // A rejected timestamp must not block later edits.
+    const operation = queue.enqueuePatch("two-sum", {
+      bookmarked: true,
+    });
+
+    expect(queue.read()).toEqual([operation]);
+  });
+
+  it("persists timestamps with supported timezone offsets", () => {
+    const queue = createOfflineQueue(USER_A, localStorage);
+
+    const operation = queue.enqueuePatch("two-sum", {
+      completed: true,
+      completedAt: "2026-12-05T10:00:00+05:30",
+      lastRevisedAt: null,
+    });
+
+    expect(queue.read()).toEqual([operation]);
+  });
 });

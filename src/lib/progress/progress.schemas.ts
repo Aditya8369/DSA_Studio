@@ -3,7 +3,14 @@ import { z } from "zod";
 const problemIdSchema = z
   .string()
   .refine((value) => value.trim().length > 0 && isValidPostgresText(value), "Invalid problem ID.");
-const timestampSchema = z.iso.datetime({ offset: true }).nullable();
+const timestampSchema = z.iso
+  .datetime({ offset: true })
+  .refine((value) => {
+    const offset = /[+-](\d{2}):\d{2}$/.exec(value);
+
+    return offset === null || Number(offset[1]) <= 15;
+  }, "Timestamp timezone offset exceeds PostgreSQL limits.")
+  .nullable();
 
 function isValidPostgresText(value: string): boolean {
   if (value.includes("\0")) {

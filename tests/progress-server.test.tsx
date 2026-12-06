@@ -466,4 +466,54 @@ describe("authenticated progress functions", () => {
       }),
     ).rejects.toThrow("Unexpected progress response.");
   });
+
+  it("rejects timestamp offsets outside PostgreSQL limits", () => {
+    const invalidTimestamps = [
+      "2026-12-05T10:00:00+16:00",
+      "2026-12-05T10:00:00-16:00",
+      "2026-12-05T10:00:00+23:59",
+    ];
+
+    for (const timestamp of invalidTimestamps) {
+      expect(
+        progressPatchSchema.safeParse({
+          completedAt: timestamp,
+        }).success,
+      ).toBe(false);
+
+      expect(
+        progressPatchSchema.safeParse({
+          lastRevisedAt: timestamp,
+        }).success,
+      ).toBe(false);
+    }
+  });
+
+  it("accepts timestamp offsets supported by PostgreSQL", () => {
+    const validTimestamps = [
+      "2026-12-05T10:00:00Z",
+      "2026-12-05T10:00:00+05:30",
+      "2026-12-05T10:00:00-08:00",
+      "2026-12-05T10:00:00+15:59",
+      "2026-12-05T10:00:00-15:59",
+    ];
+
+    for (const timestamp of validTimestamps) {
+      expect(
+        progressPatchSchema.safeParse({
+          completedAt: timestamp,
+          lastRevisedAt: timestamp,
+        }).success,
+      ).toBe(true);
+    }
+  });
+
+  it("continues to accept nullable progress timestamps", () => {
+    expect(
+      progressPatchSchema.safeParse({
+        completedAt: null,
+        lastRevisedAt: null,
+      }).success,
+    ).toBe(true);
+  });
 });
