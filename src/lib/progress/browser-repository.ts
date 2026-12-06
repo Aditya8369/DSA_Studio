@@ -231,6 +231,35 @@ export function createBrowserProgressRepository(options: BrowserRepositoryOption
     return accepted;
   }
 
+  /**
+   * Save a draft through the repository that owns it.
+   * If that repository has already been disposed, retain
+   * the draft in its original account's offline queue.
+   */
+  function saveNoteDraft(problemId: string, notes: string): boolean {
+    if (!disposed) {
+      return patch(problemId, { notes });
+    }
+
+    try {
+      queue.enqueuePatch(problemId, { notes });
+
+      fallback.flushVolatile();
+
+      if (fallback.hasVolatileData()) {
+        console.warn("Unable to durably preserve a pending note during account teardown.");
+
+        return false;
+      }
+
+      return true;
+    } catch {
+      console.warn("Unable to preserve a pending note during account teardown.");
+
+      return false;
+    }
+  }
+
   function reset(): boolean {
     if (disposed || !ready) {
       return false;
@@ -407,6 +436,7 @@ export function createBrowserProgressRepository(options: BrowserRepositoryOption
     start,
     sync,
     patch,
+    saveNoteDraft,
     reset,
     subscribe,
     getSnapshot,

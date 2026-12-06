@@ -12,7 +12,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ALL_PLACEMENTS, PROBLEM_MAP } from "@/data/problems";
-import { useProgress } from "@/lib/progress-store";
+import { useProgress, useProgressAccess } from "@/lib/progress-store";
 import { useGlobalSearch } from "@/lib/search-context";
 import { getVisualizationForProblem } from "@/lib/visualizations/registry";
 
@@ -30,6 +30,7 @@ export const Route = createFileRoute("/revision")({
 
 function RevisionPage() {
   const progress = useProgress();
+  const { ready } = useProgressAccess();
   const { query, setQuery } = useGlobalSearch();
   const [topic, setTopic] = useState("all");
   const [difficulty, setDifficulty] = useState("all");
@@ -111,6 +112,16 @@ function RevisionPage() {
     setTopic("all");
     setDifficulty("all");
   };
+
+  if (!ready) {
+    return (
+      <AppShell title="Revision">
+        <p className="p-4 text-sm text-muted-foreground">
+          Your revision list is temporarily unavailable. Please retry progress synchronization.
+        </p>
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell title="Revision">

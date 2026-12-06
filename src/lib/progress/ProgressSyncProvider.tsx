@@ -2,11 +2,12 @@ import { useContext, useEffect, useState, useSyncExternalStore, type ReactNode }
 
 import { AuthContext } from "../auth/auth-context";
 
-import { attachCloudProgress } from "../progress-store";
+import { attachCloudProgress, ProgressAccessContext } from "../progress-store";
 
 import {
   createBrowserProgressRepository,
   type BrowserProgressRepository,
+  type BrowserProgressSnapshot,
 } from "./browser-repository";
 
 import { supabaseProgressTransport } from "./progress-transport";
@@ -20,39 +21,25 @@ interface ProgressSyncProviderProps {
   children: ReactNode;
 }
 
-interface AccountProgressProps {
-  repository: BrowserProgressRepository;
-  children: ReactNode;
+function subscribeEmpty(): () => void {
+  return () => {};
 }
 
-// ==========================================
-// LOADING STATE
-// ==========================================
-
-function LoadingProgress() {
-  return (
-    <p role="status" className="p-4 text-sm text-muted-foreground">
-      Loading account progress…
-    </p>
-  );
+function getEmptySnapshot(): null {
+  return null;
 }
 
-// ==========================================
-// AUTHENTICATED PROGRESS UI
-// ==========================================
+interface SyncStatusProps {
+  repository: BrowserProgressRepository | null;
+  state: BrowserProgressSnapshot | null;
+}
 
-function AccountProgress({ repository, children }: AccountProgressProps) {
+function SyncStatus({ repository, state }: SyncStatusProps) {
   const auth = useContext(AuthContext);
-
-  const state = useSyncExternalStore(
-    repository.subscribe,
-    repository.getSnapshot,
-    repository.getSnapshot,
-  );
 
   const [signOutError, setSignOutError] = useState<string | null>(null);
 
-  const busy = state.status === "syncing";
+  const busy = state?.status === "syncing";
 
   async function signOut() {
     setSignOutError(null);
@@ -64,90 +51,66 @@ function AccountProgress({ repository, children }: AccountProgressProps) {
     }
   }
 
-  // Avoid editing unknown progress before the
-  // first successful server read or cache restore.
+  const message = !state?.ready
+    ? state?.offline
+      ? "Offline: no saved account progress is available on this device."
+      : (state?.error ?? "Loading account progress...")
+    : (state.error ??
+      (state.offline
+        ? "Offline: changes will sync when you reconnect."
+        : state.pending > 0
+          ? `${state.pending} pending progress change(s).`
+          : busy
+            ? "Synchronizing progress..."
+            : null));
 
-  if (!state.ready) {
-    return (
-      <section className="mx-auto max-w-lg space-y-3 p-6" aria-label="Account progress">
-        <p role="status">
-          {state.offline
-            ? "Offline: no saved account progress is available on this device."
-            : (state.error ?? "Loading account progress…")}
+  if (!message && !state?.storageWarning && !signOutError) {
+    return null;
+  }
+
+  return (
+    <section
+      aria-label="Progress synchronization"
+      className="border-b bg-background px-4 py-2 text-sm"
+    >
+      {message && <p role="status">{message}</p>}
+
+      {!state?.ready && (
+        <p className="mt-1 text-muted-foreground">
+          Learning pages remain available. Progress editing will become available when account
+          progress loads.
         </p>
+      )}
 
-        {state.storageWarning && <p role="alert">{state.storageWarning}</p>}
+      {state?.storageWarning && <p role="alert">{state.storageWarning}</p>}
 
-        <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
+        {(!state?.ready || state.error || state.pending > 0 || state.storageWarning) && (
           <button
             type="button"
-            className="rounded border px-3 py-2 text-sm"
-            disabled={busy || state.offline}
-            onClick={() => void repository.sync()}
+            className="mt-2 rounded border px-3 py-1"
+            disabled={!repository || busy || state?.offline}
+            onClick={() => void repository?.sync()}
           >
             Retry sync
           </button>
+        )}
 
+        {!state?.ready && (
           <button
             type="button"
-            className="rounded border px-3 py-2 text-sm"
+            className="mt-2 rounded border px-3 py-1"
             onClick={() => void signOut()}
           >
             Sign out
           </button>
-        </div>
+        )}
+      </div>
 
-        {signOutError && <p role="alert">{signOutError}</p>}
-      </section>
-    );
-  }
-
-  // ==========================================
-  // SYNCHRONIZATION STATUS
-  // ==========================================
-
-  const message =
-    state.error ??
-    (state.offline
-      ? "Offline: changes will sync when you reconnect."
-      : state.pending > 0
-        ? `${state.pending} pending progress change(s).`
-        : busy
-          ? "Synchronizing progress…"
-          : null);
-
-  return (
-    <>
-      {(message || state.storageWarning) && (
-        <section
-          aria-label="Progress synchronization"
-          className="border-b bg-background px-4 py-2 text-sm"
-        >
-          {message && <p role="status">{message}</p>}
-
-          {state.storageWarning && <p role="alert">{state.storageWarning}</p>}
-
-          {(state.error || state.pending > 0 || state.storageWarning) && (
-            <button
-              type="button"
-              className="mt-2 rounded border px-2 py-1"
-              disabled={busy || state.offline}
-              onClick={() => void repository.sync()}
-            >
-              Retry sync
-            </button>
-          )}
-        </section>
-      )}
-
-      {children}
-    </>
+      {signOutError && <p role="alert">{signOutError}</p>}
+    </section>
   );
 }
-
-// ==========================================
-// AUTHENTICATION LIFECYCLE
-// ==========================================
 
 export function ProgressSyncProvider({ children }: ProgressSyncProviderProps) {
   const auth = useContext(AuthContext);
@@ -161,20 +124,13 @@ export function ProgressSyncProvider({ children }: ProgressSyncProviderProps) {
   const [binding, setBinding] = useState<Binding | null>(null);
 
   useEffect(() => {
-    // Guests must continue using the existing
-    // localStorage progress repository.
-
     if (!userId) {
       setBinding(null);
-
       return;
     }
 
-    // Create an account-specific repository.
-
     const repository = createBrowserProgressRepository({
       userId,
-
       transport: supabaseProgressTransport,
     });
 
@@ -187,34 +143,39 @@ export function ProgressSyncProvider({ children }: ProgressSyncProviderProps) {
       repository,
     });
 
-    // Clean up when the user signs out,
-    // changes accounts or unmounts.
-
     return () => {
       detach();
-
       repository.dispose();
     };
   }, [userId]);
 
-  // Never render old account progress while
-  // switching to a different account.
+  // Do not expose the previous account's repository
+  // during an authentication transition.
+  const repository = userId && binding?.userId === userId ? binding.repository : null;
 
-  if (auth.status === "loading" || (binding?.userId ?? null) !== userId) {
-    return <LoadingProgress />;
-  }
+  const state = useSyncExternalStore<BrowserProgressSnapshot | null>(
+    repository?.subscribe ?? subscribeEmpty,
+    repository?.getSnapshot ?? getEmptySnapshot,
+    getEmptySnapshot,
+  );
 
-  // Guest mode: render the original UI.
+  const isGuest = !userId && auth.status !== "loading" && auth.status !== "authenticated";
 
-  if (!binding) {
-    return <>{children}</>;
-  }
+  const ready = isGuest || Boolean(repository && state?.ready);
 
-  // Authenticated mode: render synchronized UI.
+  const owner = isGuest ? "guest" : userId ? `account:${userId}` : "loading";
 
   return (
-    <AccountProgress key={binding.userId} repository={binding.repository}>
+    <ProgressAccessContext.Provider
+      value={{
+        owner,
+        ready,
+        repository,
+      }}
+    >
+      {!isGuest && <SyncStatus key={owner} repository={repository} state={state} />}
+
       {children}
-    </AccountProgress>
+    </ProgressAccessContext.Provider>
   );
 }

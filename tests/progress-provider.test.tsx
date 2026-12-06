@@ -1,12 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { useEffect } from "react";
 
 import { AuthContext } from "../src/lib/auth/auth-context";
 
 import { ProgressSyncProvider } from "../src/lib/progress/ProgressSyncProvider";
 
-import { defaultEntry, progressRepo, useProgress } from "../src/lib/progress-store";
+import {
+  defaultEntry,
+  useProgress,
+  useProgressAccess,
+  useProgressActions,
+} from "../src/lib/progress-store";
+
+import { createOfflineQueue } from "../src/lib/progress/offline-queue";
 
 import type { AuthContextType } from "../src/lib/auth/types";
 
@@ -66,18 +74,39 @@ function auth(id: string | null): AuthContextType {
 
 function Probe() {
   const progress = useProgress();
+  const { ready } = useProgressAccess();
+  const actions = useProgressActions();
 
   return (
     <>
+      <a href="/visualizations/bfs">Learn BFS</a>
+
       <output data-testid="note">{progress["two-sum"]?.notes ?? "empty"}</output>
 
-      <button type="button" onClick={() => progressRepo.setNotes("two-sum", "edited")}>
+      <button type="button" disabled={!ready} onClick={() => actions.setNotes("two-sum", "edited")}>
         Edit note
       </button>
     </>
   );
 }
 
+function DraftProbe() {
+  const { setNotes } = useProgressActions();
+
+  useEffect(() => {
+    return () => {
+      setNotes("two-sum", "Private unsaved draft");
+    };
+  }, [setNotes]);
+
+  return <div>Draft editor</div>;
+}
+
+function DraftGate() {
+  const { ready, owner } = useProgressAccess();
+
+  return ready ? <DraftProbe key={owner} /> : null;
+}
 function Tree({ id }: { id: string | null }) {
   return (
     <AuthContext.Provider value={auth(id)}>
@@ -212,7 +241,21 @@ describe("authenticated progress integration", () => {
   it("routes authenticated edits to the correct account without modifying guest data", async () => {
     render(<Tree id={USER_A} />);
 
-    expect(screen.queryByTestId("note")).toBeNull();
+    expect(screen.getByTestId("note").textContent).toBe("empty");
+
+    expect(
+      (
+        screen.getByRole("button", {
+          name: "Edit note",
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
+
+    expect(
+      screen.getByRole("link", {
+        name: "Learn BFS",
+      }),
+    ).toBeTruthy();
 
     await waitFor(() => {
       expect(screen.getByTestId("note").textContent).toBe("private A");
@@ -275,10 +318,30 @@ describe("authenticated progress integration", () => {
     render(<Tree id={USER_A} />);
 
     await waitFor(() => {
-      expect(screen.getByRole("status").textContent).toContain("Unable to synchronize");
+      const syncSection = screen.getByRole("region", {
+        name: "Progress synchronization",
+      });
+
+      expect(within(syncSection).getByRole("status").textContent).toContain(
+        "Unable to synchronize",
+      );
     });
 
-    expect(screen.queryByTestId("note")).toBeNull();
+    expect(screen.getByTestId("note").textContent).toBe("empty");
+
+    expect(
+      (
+        screen.getByRole("button", {
+          name: "Edit note",
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
+
+    expect(
+      screen.getByRole("link", {
+        name: "Learn BFS",
+      }),
+    ).toBeTruthy();
 
     expect(
       screen.getByRole("button", {
@@ -291,5 +354,79 @@ describe("authenticated progress integration", () => {
         name: "Sign out",
       }),
     ).toBeTruthy();
+  });
+
+  it("keeps learning content available when progress loading fails", async () => {
+    transport.load.mockRejectedValue(new Error("Progress service unavailable"));
+
+    render(<Tree id={USER_A} />);
+
+    await waitFor(() => {
+      const syncSection = screen.getByRole("region", {
+        name: "Progress synchronization",
+      });
+
+      expect(within(syncSection).getByRole("status").textContent).toContain(
+        "Unable to synchronize",
+      );
+    });
+
+    expect(
+      screen
+        .getByRole("link", {
+          name: "Learn BFS",
+        })
+        .getAttribute("href"),
+    ).toBe("/visualizations/bfs");
+
+    const editButton = screen.getByRole("button", { name: "Edit note" }) as HTMLButtonElement;
+
+    expect(editButton.disabled).toBe(true);
+
+    fireEvent.click(editButton);
+
+    expect(transport.save).not.toHaveBeenCalled();
+
+    const guest = JSON.parse(localStorage.getItem(GUEST_KEY) ?? "{}");
+
+    expect(guest["two-sum"].notes).toBe("guest note");
+  });
+
+  it("keeps teardown drafts in the original account queue", async () => {
+    const view = render(
+      <AuthContext.Provider value={auth(USER_A)}>
+        <ProgressSyncProvider>
+          <DraftGate />
+        </ProgressSyncProvider>
+      </AuthContext.Provider>,
+    );
+
+    await screen.findByText("Draft editor");
+
+    // Unmount the entire provider while its
+    // descendant still owns a private draft.
+    view.unmount();
+
+    const accountQueue = createOfflineQueue(USER_A, localStorage);
+
+    expect(accountQueue.read()).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          expectedUserId: USER_A,
+          problemId: "two-sum",
+          patch: {
+            notes: "Private unsaved draft",
+          },
+        }),
+      ]),
+    );
+
+    const guest = JSON.parse(localStorage.getItem(GUEST_KEY) ?? "{}");
+
+    expect(guest["two-sum"].notes).toBe("guest note");
+
+    const otherAccountQueue = createOfflineQueue(USER_B, localStorage);
+
+    expect(otherAccountQueue.read()).toHaveLength(0);
   });
 });

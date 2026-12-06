@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { createContext, useContext, useMemo, useSyncExternalStore } from "react";
 
 import type { BrowserProgressRepository } from "./progress/browser-repository";
 
@@ -30,7 +30,23 @@ let cache: ProgressMap | null = null;
 // ==========================================
 
 let activeCloud: BrowserProgressRepository | null = null;
+export interface ProgressAccess {
+  owner: string;
+  ready: boolean;
+  repository: BrowserProgressRepository | null;
+}
 
+const GUEST_ACCESS: ProgressAccess = {
+  owner: "guest",
+  ready: true,
+  repository: null,
+};
+
+export const ProgressAccessContext = createContext<ProgressAccess | undefined>(undefined);
+
+export function useProgressAccess(): ProgressAccess {
+  return useContext(ProgressAccessContext) ?? GUEST_ACCESS;
+}
 let unsubscribeCloud: (() => void) | undefined;
 
 function cloudRepository(): BrowserProgressRepository | null {
@@ -316,9 +332,11 @@ type EntryPatch = Partial<ProgressEntry> | ((entry: ProgressEntry) => Partial<Pr
  * Route authenticated mutations to Supabase.
  * Preserve the original localStorage path for guests.
  */
-function update(id: string, patch: EntryPatch): void {
-  const cloud = cloudRepository();
-
+function update(
+  id: string,
+  patch: EntryPatch,
+  cloud: BrowserProgressRepository | null = cloudRepository(),
+): void {
   if (cloud) {
     const current = cloud.getSnapshot().progress[id];
 
@@ -443,8 +461,73 @@ function subscribe(callback: () => void): () => void {
 // REACT HOOKS
 // ==========================================
 
+export function useProgressActions() {
+  const { repository, ready } = useProgressAccess();
+
+  return useMemo(() => {
+    function apply(id: string, patch: EntryPatch): void {
+      if (!ready) return;
+
+      update(id, patch, repository);
+    }
+
+    return {
+      toggleCompleted(id: string): void {
+        apply(id, (entry) => ({
+          completed: !entry.completed,
+          completedAt: !entry.completed ? new Date().toISOString() : null,
+        }));
+      },
+
+      toggleBookmarked(id: string): void {
+        apply(id, (entry) => ({
+          bookmarked: !entry.bookmarked,
+        }));
+      },
+
+      toggleNeedsRevision(id: string): void {
+        apply(id, (entry) => ({
+          needsRevision: !entry.needsRevision,
+          lastRevisedAt: !entry.needsRevision ? null : new Date().toISOString(),
+        }));
+      },
+
+      setNotes(id: string, notes: string): void {
+        if (!ready) return;
+
+        if (repository) {
+          repository.saveNoteDraft(id, notes);
+          return;
+        }
+
+        update(id, { notes }, null);
+      },
+    };
+  }, [repository, ready]);
+}
+
 export function useProgress(): ProgressMap {
-  return useSyncExternalStore(subscribe, visibleSnapshot, getServerSnapshot);
+  const access = useContext(ProgressAccessContext);
+
+  return useSyncExternalStore(
+    access?.repository?.subscribe ?? subscribe,
+    () => {
+      if (!access) {
+        return visibleSnapshot();
+      }
+
+      if (!access.ready) {
+        return EMPTY_MAP;
+      }
+
+      if (access.repository) {
+        return access.repository.getSnapshot().progress;
+      }
+
+      return snapshot();
+    },
+    getServerSnapshot,
+  );
 }
 
 export function useProgressEntry(id: string): ProgressEntry {

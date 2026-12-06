@@ -11,8 +11,12 @@ import {
 } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { createDraft, editDraft, isDirty, syncDraft } from "@/lib/notes-draft";
-import { hasNotes, progressRepo, useProgressEntry } from "@/lib/progress-store";
-
+import {
+  hasNotes,
+  useProgressEntry,
+  useProgressAccess,
+  useProgressActions,
+} from "@/lib/progress-store";
 const SAVE_DELAY_MS = 500;
 const MAX_LENGTH = 2000;
 
@@ -21,6 +25,7 @@ const MAX_LENGTH = 2000;
 // once more on unmount (panel closed) so the last keystrokes aren't lost.
 function NotesEditor({ problemId, autoFocus }: { problemId: string; autoFocus?: boolean }) {
   const saved = useProgressEntry(problemId).notes ?? "";
+  const { setNotes } = useProgressActions();
   const [stored, setStored] = useState(() => createDraft(saved));
   // Adopt notes saved elsewhere (e.g. another tab) unless there are unsaved edits.
   const state = syncDraft(stored, saved);
@@ -33,18 +38,39 @@ function NotesEditor({ problemId, autoFocus }: { problemId: string; autoFocus?: 
 
   useEffect(() => {
     if (!dirty) return;
-    const t = setTimeout(() => progressRepo.setNotes(problemId, draft), SAVE_DELAY_MS);
+
+    const t = setTimeout(() => setNotes(problemId, draft), SAVE_DELAY_MS);
+
     return () => clearTimeout(t);
-  }, [draft, dirty, problemId]);
+  }, [draft, dirty, problemId, setNotes]);
 
   useEffect(() => {
     return () => {
-      // Flush unsaved edits when the panel closes.
+      // This callback retains the repository that
+      // owned the draft when the editor was mounted.
       if (isDirty(stateRef.current)) {
-        progressRepo.setNotes(problemId, stateRef.current.draft);
+        setNotes(problemId, stateRef.current.draft);
       }
     };
-  }, [problemId]);
+  }, [problemId, setNotes]);
+
+  useEffect(() => {
+    if (!dirty) return;
+
+    const t = setTimeout(() => setNotes(problemId, draft), SAVE_DELAY_MS);
+
+    return () => clearTimeout(t);
+  }, [draft, dirty, problemId, setNotes]);
+
+  useEffect(() => {
+    return () => {
+      // This callback retains the repository that
+      // owned the draft when the editor was mounted.
+      if (isDirty(stateRef.current)) {
+        setNotes(problemId, stateRef.current.draft);
+      }
+    };
+  }, [problemId, setNotes]);
 
   return (
     <div className="space-y-1.5">
@@ -68,7 +94,7 @@ function NotesEditor({ problemId, autoFocus }: { problemId: string; autoFocus?: 
   );
 }
 
-export function ProblemNotes({
+function ProblemNotesControl({
   problemId,
   problemTitle,
   variant,
@@ -78,6 +104,7 @@ export function ProblemNotes({
   variant: "desktop" | "mobile";
 }) {
   const notes = useProgressEntry(problemId).notes;
+  const { ready } = useProgressAccess();
   const active = hasNotes(notes);
   const [open, setOpen] = useState(false);
 
@@ -85,9 +112,10 @@ export function ProblemNotes({
 
   if (variant === "mobile") {
     return (
-      <Sheet open={open} onOpenChange={setOpen}>
+      <Sheet open={ready && open} onOpenChange={(next) => setOpen(ready && next)}>
         <SheetTrigger asChild>
           <button
+            disabled={!ready}
             aria-label={label}
             className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-hover hover:text-foreground active:scale-95 transition-all cursor-pointer"
             title={active ? "View / edit notes" : "Add notes"}
@@ -107,16 +135,17 @@ export function ProblemNotes({
               Your notes are saved automatically.
             </SheetDescription>
           </SheetHeader>
-          <div className="mt-3">{open && <NotesEditor problemId={problemId} />}</div>
+          <div className="mt-3">{ready && open && <NotesEditor problemId={problemId} />}</div>
         </SheetContent>
       </Sheet>
     );
   }
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={ready && open} onOpenChange={(next) => setOpen(ready && next)}>
       <PopoverTrigger asChild>
         <button
+          disabled={!ready}
           aria-label={label}
           className={`opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 ${
             active ? "opacity-100" : ""
@@ -133,8 +162,17 @@ export function ProblemNotes({
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 max-w-[calc(100vw-2rem)] p-3 sm:p-4">
         <p className="mb-2 truncate text-fluid-sm font-medium">{problemTitle}</p>
-        {open && <NotesEditor problemId={problemId} autoFocus />}
+        {ready && open && <NotesEditor problemId={problemId} autoFocus />}
       </PopoverContent>
     </Popover>
   );
+}
+export function ProblemNotes(props: {
+  problemId: string;
+  problemTitle: string;
+  variant: "desktop" | "mobile";
+}) {
+  const { owner } = useProgressAccess();
+
+  return <ProblemNotesControl key={`${owner}:${props.problemId}`} {...props} />;
 }
