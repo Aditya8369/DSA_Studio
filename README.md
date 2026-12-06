@@ -549,13 +549,16 @@ Progress synchronization requires the following migrations:
 
 The existing database foundation and RLS migrations must also be applied.
 
-Authenticate with the Supabase CLI and select the intended hosted project:
+Authenticate with the Supabase CLI and explicitly link the intended hosted project. Replace `<project-ref>` with the project reference from your Supabase Dashboard.
 
 ```bash
 npx supabase@3.5.0 login
+npx supabase@3.5.0 link --project-ref <project-ref>
 npx supabase@3.5.0 migration list --remote
 npx supabase@3.5.0 db push --remote --dry-run
 ```
+
+Verify that the linked project matches the Supabase project configured in the deployment environment before applying migrations.
 
 Review the target project and pending migrations before applying them:
 
