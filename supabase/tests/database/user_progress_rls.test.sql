@@ -6,7 +6,7 @@ with schema extensions;
 
 set local search_path = public, extensions;
 
-select plan(25);
+select plan(28);
 
 -- ==========================================
 -- TEST FIXTURES
@@ -170,7 +170,59 @@ select throws_ok(
     null::text,
     'Blank problem ID is rejected'
 );
+-- Reject tab-only problem IDs.
 
+select throws_ok(
+    $$
+    insert into public.user_progress (
+        user_id,
+        problem_id
+    )
+    values (
+        '00000000-0000-4000-8000-000000000064',
+        E'\t\t'
+    )
+    $$,
+    '23514',
+    null::text,
+    'Tab-only problem ID is rejected'
+);
+
+-- Reject mixed whitespace problem IDs.
+
+select throws_ok(
+    $$
+    insert into public.user_progress (
+        user_id,
+        problem_id
+    )
+    values (
+        '00000000-0000-4000-8000-000000000064',
+        E' \t\n\r '
+    )
+    $$,
+    '23514',
+    null::text,
+    'Mixed whitespace problem ID is rejected'
+);
+
+-- Reject Unicode whitespace problem IDs.
+
+select throws_ok(
+    $$
+    insert into public.user_progress (
+        user_id,
+        problem_id
+    )
+    values (
+        '00000000-0000-4000-8000-000000000064',
+        U&'\00A0\2003\FEFF'
+    )
+    $$,
+    '23514',
+    null::text,
+    'Unicode whitespace problem ID is rejected'
+);
 -- Test 10: Prevent inserting another user's data.
 
 select throws_ok(

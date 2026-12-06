@@ -6,7 +6,7 @@ with schema extensions;
 
 set local search_path = public, extensions;
 
-select plan(18);
+select plan(20);
 
 insert into auth.users (id, email)
 values
@@ -84,7 +84,37 @@ select is(
     'Original note'::text,
     'Partial updates preserve unrelated fields'
 );
+-- Reject whitespace-only IDs at the RPC boundary.
 
+select throws_ok(
+    $$
+    select public.apply_user_progress_operation(
+        '00000000-0000-4000-8000-000000000064',
+        '20000000-0000-4000-8000-000000000001',
+        'patch',
+        E'\t\n',
+        '{"completed":true}'::jsonb
+    )
+    $$,
+    '22023',
+    'Invalid problem ID',
+    'RPC rejects ASCII whitespace problem IDs'
+);
+
+select throws_ok(
+    $$
+    select public.apply_user_progress_operation(
+        '00000000-0000-4000-8000-000000000064',
+        '20000000-0000-4000-8000-000000000002',
+        'patch',
+        U&'\00A0\FEFF',
+        '{"bookmarked":true}'::jsonb
+    )
+    $$,
+    '22023',
+    'Invalid problem ID',
+    'RPC rejects Unicode whitespace problem IDs'
+);
 -- Test 6: Save a newer note.
 
 select is(
