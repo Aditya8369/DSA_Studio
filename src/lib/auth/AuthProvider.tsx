@@ -105,7 +105,7 @@ export function AuthProvider({ children, initialUser }: AuthProviderProps) {
     }
   }
 
-  async function signOut() {
+  async function signOut(): Promise<void | "cancelled"> {
     setError(null);
 
     // Warn before losing memory-only pending edits.
@@ -116,11 +116,7 @@ export function AuthProvider({ children, initialUser }: AuthProviderProps) {
       );
 
       if (!confirmed) {
-        const message = "Sign-out cancelled. Synchronize your pending progress first.";
-
-        setError(message);
-
-        throw new Error(message);
+        return "cancelled";
       }
     }
 
