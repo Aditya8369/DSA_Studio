@@ -145,6 +145,45 @@ describe("progress input validation", () => {
     ).toBe(true);
   });
 
+  it("rejects unpaired UTF-16 surrogates in notes", () => {
+    expect(
+      progressPatchSchema.safeParse({
+        notes: "\uD83D",
+      }).success,
+    ).toBe(false);
+
+    expect(
+      progressPatchSchema.safeParse({
+        notes: "\uDE80",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("accepts valid Unicode surrogate pairs", () => {
+    expect(
+      progressPatchSchema.safeParse({
+        notes: "Completed \uD83D\uDE80",
+      }).success,
+    ).toBe(true);
+  });
+
+  it("rejects unpaired surrogates at the server boundary", async () => {
+    await expect(
+      saveUserProgress({
+        data: {
+          expectedUserId: USER_A,
+          operationId: OPERATION_ID,
+          problemId: "two-sum",
+          patch: {
+            notes: "\uD83D",
+          },
+        },
+      }),
+    ).rejects.toThrow();
+
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
   it("rejects null characters in notes", () => {
     expect(
       progressPatchSchema.safeParse({

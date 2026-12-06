@@ -2,14 +2,26 @@ import { z } from "zod";
 
 const problemIdSchema = z
   .string()
-  .refine((value) => value.trim().length > 0 && !value.includes("\0"), "Invalid problem ID.");
-
+  .refine((value) => value.trim().length > 0 && isValidPostgresText(value), "Invalid problem ID.");
 const timestampSchema = z.iso.datetime({ offset: true }).nullable();
 
-const notesSchema = z
-  .string()
-  .refine((value) => !value.includes("\0"), "Notes contain an invalid character.");
+function isValidPostgresText(value: string): boolean {
+  if (value.includes("\0")) {
+    return false;
+  }
 
+  for (const character of value) {
+    const codeUnit = character.charCodeAt(0);
+
+    if (character.length === 1 && codeUnit >= 0xd800 && codeUnit <= 0xdfff) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+const notesSchema = z.string().refine(isValidPostgresText, "Notes contain an invalid character.");
 export const progressSessionSchema = z.strictObject({
   expectedUserId: z.uuid(),
 });

@@ -218,4 +218,37 @@ describe("persistent progress queue", () => {
 
     expect(queue.read()).toEqual([operation]);
   });
+  it("rejects invalid Unicode notes before enqueueing", () => {
+    const queue = createOfflineQueue(USER_A, localStorage);
+
+    expect(() =>
+      queue.enqueuePatch("two-sum", {
+        notes: "\uD83D",
+      }),
+    ).toThrow();
+
+    expect(() =>
+      queue.enqueuePatch("two-sum", {
+        notes: "\uDE80",
+      }),
+    ).toThrow();
+
+    expect(queue.read()).toHaveLength(0);
+
+    const operation = queue.enqueuePatch("two-sum", {
+      bookmarked: true,
+    });
+
+    expect(queue.read()).toEqual([operation]);
+  });
+
+  it("persists notes containing valid Unicode pairs", () => {
+    const queue = createOfflineQueue(USER_A, localStorage);
+
+    const operation = queue.enqueuePatch("two-sum", {
+      notes: "Completed 🚀",
+    });
+
+    expect(queue.read()).toEqual([operation]);
+  });
 });
