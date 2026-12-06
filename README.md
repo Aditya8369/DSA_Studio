@@ -170,7 +170,7 @@ When preparing for technical interviews or competitive programming, learners oft
 - **Multi-Platform Integration**: Direct links to vetted problems on LeetCode and GeeksforGeeks, plus CSES and AtCoder challenge suites.
 - **Revision Queue & Bookmarks**: Flag problems you want to revisit and work through them from a dedicated revision list. Maintain a custom list of bookmarked questions for quick reference before interview rounds.
 - **Instant Search & Topic Filters**: Search problems by name, topic, or pattern from any page, then narrow each topic by difficulty, platform, and status (solved, unsolved, revision, bookmarked).
-- **Local-First Privacy**: Your progress is stored only in your browser — no account or login required. The hosted site uses Vercel Web Analytics for anonymous page-view counts, and a single cookie remembers whether the sidebar is collapsed; your progress data never leaves your device.
+- **Local-First Privacy**: Guest progress stays in the browser without requiring an account. For authenticated users, progress and personal notes synchronize to Supabase and may be cached locally for offline access. The hosted site uses Vercel Web Analytics for page-view counts, and a cookie remembers whether the sidebar is collapsed.
 - **Responsive & Modern UI**: Built with React 19, Tailwind CSS v4, Lucide icons, and Radix UI components with complete Dark/Light mode support.
 
 ---
@@ -346,6 +346,11 @@ Start the local Supabase environment and apply pending migrations:
 npx supabase@3.5.0 start
 npx supabase@3.5.0 db push --local
 ```
+
+> **Hosted deployment:** Local migrations do not update the hosted
+> Supabase database. Before deploying the authenticated client,
+> follow the hosted migration instructions in the Vercel Deployment
+> section.
 
 Configure the application's Supabase environment variables using the appropriate development project URL and publishable key.
 
@@ -532,15 +537,52 @@ environment configuration, and security testing.
 
 ### Vercel Deployment
 
+#### Hosted Supabase Database Prerequisites
+
+When Supabase authentication is enabled, apply all pending database
+migrations to the hosted Supabase project before deploying the client.
+
+Progress synchronization requires the following migrations:
+
+- `20261205104504_create_user_progress.sql`
+- `20261205111645_add_progress_operation_deduplication.sql`
+
+The existing database foundation and RLS migrations must also be applied.
+
+Authenticate with the Supabase CLI and select the intended hosted project:
+
+```bash
+npx supabase@3.5.0 login
+npx supabase@3.5.0 migration list --remote
+npx supabase@3.5.0 db push --remote --dry-run
+```
+
+Review the target project and pending migrations before applying them:
+
+```bash
+npx supabase@3.5.0 db push --remote
+npx supabase@3.5.0 migration list --remote
+```
+
+Verify that both progress migrations have been applied successfully.
+
+If the hosted schema was previously modified manually, reconcile the
+schema and migration history before applying additional migrations.
+
+Do not deploy the updated client before the required database schema
+is available.
+
+#### Application Deployment
+
 1. Import the repository into your Vercel Dashboard.
-2. Configure project settings:
+2. Configure the project settings:
    - **Framework Preset**: Other / Vite
    - **Root Directory**: `./`
    - **Build Command**: `npm run build`
    - **Output Directory**: `.output/public`
-3. Click **Deploy**.
-
----
+3. Configure the Supabase environment variables if authentication is enabled.
+4. Confirm that the required hosted migrations have been applied.
+5. Click **Deploy**.
 
 ## 🤝 Contributing
 
