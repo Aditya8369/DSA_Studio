@@ -215,14 +215,12 @@ export function createCloudRepository(options: CloudRepositoryOptions) {
     inFlight = Promise.resolve()
       .then(() => runExclusive(performSync))
       .catch((error: unknown) => {
-  console.error("[Progress Sync] Synchronization failed:", error);
+        console.error("[Progress Sync] Synchronization failed:", error);
 
-  reportError(
-    "Unable to synchronize progress. Pending changes will be retained.",
-  );
+        reportError("Unable to synchronize progress. Pending changes will be retained.");
 
-  return false;
-})
+        return false;
+      })
       .finally(() => {
         inFlight = null;
       });
