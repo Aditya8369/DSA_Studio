@@ -1,5 +1,4 @@
 import { getQueuePrefix } from "./offline-queue";
-
 import { progressSessionSchema } from "./progress.schemas";
 
 type QueueStorage = Pick<Storage, "length" | "key" | "getItem" | "setItem" | "removeItem">;
@@ -34,7 +33,6 @@ export function createProgressStorage(userId: string, backing: QueueStorage | nu
   });
 
   const prefix = getQueuePrefix(userId);
-
   const volatile = new Map<string, string>();
 
   function assertKey(key: string): void {
@@ -63,6 +61,27 @@ export function createProgressStorage(userId: string, backing: QueueStorage | nu
     return [...result];
   }
 
+  /**
+   * Retry writing temporary operations to
+   * persistent storage when it becomes available.
+   */
+  function flushVolatile(): boolean {
+    if (!backing) {
+      return volatile.size === 0;
+    }
+
+    for (const [key, value] of volatile) {
+      try {
+        backing.setItem(key, value);
+        volatile.delete(key);
+      } catch {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
   const storage: QueueStorage = {
     get length() {
       return keys().length;
@@ -85,18 +104,20 @@ export function createProgressStorage(userId: string, backing: QueueStorage | nu
     setItem(key, value) {
       assertKey(key);
 
-      if (backing) {
+      // Persist earlier volatile operations before exposing
+      // a later operation to other browser tabs.
+      if (backing && flushVolatile()) {
         try {
           backing.setItem(key, value);
-
           volatile.delete(key);
-
           return;
         } catch {
           // Preserve the operation in memory.
         }
       }
 
+      // If an earlier operation cannot be persisted,
+      // keep this operation in memory as well.
       volatile.set(key, value);
     },
 
@@ -112,28 +133,6 @@ export function createProgressStorage(userId: string, backing: QueueStorage | nu
       volatile.delete(key);
     },
   };
-
-  /**
-   * Retry writing temporary operations to
-   * persistent storage when it becomes available.
-   */
-  function flushVolatile(): boolean {
-    if (!backing) {
-      return volatile.size === 0;
-    }
-
-    for (const [key, value] of volatile) {
-      try {
-        backing.setItem(key, value);
-
-        volatile.delete(key);
-      } catch {
-        return false;
-      }
-    }
-
-    return true;
-  }
 
   function hasVolatileData(): boolean {
     return volatile.size > 0;

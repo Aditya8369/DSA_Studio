@@ -240,4 +240,65 @@ describe("progress storage fallback", () => {
 
     expect(() => queue.read()).toThrow("Storage unavailable");
   });
+  it("does not persist later operations ahead of volatile predecessors", () => {
+    const fallback = createProgressStorage(USER_A, localStorage);
+
+    const queue = createOfflineQueue(USER_A, fallback.storage);
+
+    const otherTab = createOfflineQueue(USER_A, localStorage);
+
+    const storageSpy = vi.spyOn(Storage.prototype, "setItem");
+
+    storageSpy.mockImplementation(() => {
+      throw new Error("Storage unavailable");
+    });
+
+    const first = queue.enqueuePatch("two-sum", {
+      notes: "A",
+    });
+
+    const second = queue.enqueuePatch("two-sum", {
+      notes: "AB",
+    });
+
+    expect(queue.read()).toEqual([first, second]);
+
+    expect(otherTab.read()).toEqual([]);
+
+    expect(fallback.hasVolatileData()).toBe(true);
+
+    storageSpy.mockRestore();
+
+    expect(fallback.flushVolatile()).toBe(true);
+
+    expect(otherTab.read()).toEqual([first, second]);
+
+    expect(fallback.hasVolatileData()).toBe(false);
+  });
+
+  it("flushes a volatile predecessor before persisting a new operation", () => {
+    const fallback = createProgressStorage(USER_A, localStorage);
+
+    const queue = createOfflineQueue(USER_A, fallback.storage);
+
+    const otherTab = createOfflineQueue(USER_A, localStorage);
+
+    vi.spyOn(Storage.prototype, "setItem").mockImplementationOnce(() => {
+      throw new Error("Temporary storage failure");
+    });
+
+    const first = queue.enqueuePatch("two-sum", {
+      notes: "A",
+    });
+
+    expect(otherTab.read()).toEqual([]);
+
+    const second = queue.enqueuePatch("two-sum", {
+      notes: "AB",
+    });
+
+    expect(otherTab.read()).toEqual([first, second]);
+
+    expect(fallback.hasVolatileData()).toBe(false);
+  });
 });
