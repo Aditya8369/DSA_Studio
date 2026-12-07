@@ -182,13 +182,21 @@ export function ProgressSyncProvider({ children }: ProgressSyncProviderProps) {
     const { userId: uid, repository: repo } = binding;
 
     // Skip if already migrated for this account.
-    if (localStorage.getItem(GUEST_MIGRATED_KEY) === uid) {
-      return;
+    // The flag stores a JSON array of userIds so multiple accounts on the
+    // same browser each get their own migration record.
+    let migratedIds: string[] = [];
+    try {
+      const raw = localStorage.getItem(GUEST_MIGRATED_KEY);
+      if (raw) migratedIds = JSON.parse(raw) as string[];
+      if (!Array.isArray(migratedIds)) migratedIds = [];
+    } catch {
+      migratedIds = [];
     }
+    if (migratedIds.includes(uid)) return;
 
     // Mark migrated early to prevent double-run if the effect fires again
     // before the state reflects the enqueued patches.
-    localStorage.setItem(GUEST_MIGRATED_KEY, uid);
+    localStorage.setItem(GUEST_MIGRATED_KEY, JSON.stringify([...migratedIds, uid]));
 
     let guestMap: ProgressMap;
     try {
