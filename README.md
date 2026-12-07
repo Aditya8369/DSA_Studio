@@ -40,6 +40,7 @@ The screenshots and recordings below show the app running with sample progress i
 ## Contents
 
 - [Features](#features)
+- [Progress synchronization](#progress-synchronization)
 - [Learning roadmap](#learning-roadmap)
 - [Interactive visualizations](#interactive-visualizations)
 - [Architecture and project structure](#architecture-and-project-structure)
@@ -55,6 +56,12 @@ The screenshots and recordings below show the app running with sample progress i
 Open **Practice**, choose a topic, and use the difficulty and platform filters to find a problem. The problem link opens the original judge site. After solving it, mark it complete in DSA Studio. Bookmark problems you want to keep, flag the ones you want to review again, and add notes about the approach you tried.
 
 **Dashboard** and **Progress** summarize what you have solved. **Bookmarks** keeps saved problems together. **Revision** lets you browse flagged problems as a list or grouped by topic. On a guest session, completion, flags, bookmarks, and notes persist in the current browser. Use the same browser and site origin to keep your progress available.
+
+## Progress synchronization
+
+Guests keep completion, bookmarks, revision flags, and notes in the current browser. With GitHub sign-in configured, DSA Studio syncs that progress through Supabase across signed-in sessions and devices. On first sign-in, it migrates guest progress for that account. Pending updates retry when the browser reconnects. This uses periodic refresh, so changes on another device can take time to appear.
+
+See the [progress synchronization guide](docs/progress-sync.md) for offline limits, account isolation, local testing, and database operation details.
 
 ## Learning roadmap
 
@@ -117,14 +124,14 @@ Use the example input or enter your own. Play the steps, pause, move forward or 
 
 DSA Studio uses React 19 and TypeScript. TanStack Start and TanStack Router handle the server-rendered app and file-based routes. Vite builds the client and the Nitro server output. Tailwind CSS v4 and Radix UI provide styling and accessible controls. Supabase supplies optional GitHub sign-in and authenticated profiles.
 
-Routes read topics and problem data from `src/data/`. The problem tables, dashboard, and progress views share the browser-backed progress store. Visualization definitions select a pure graph or sorting step generator, while the player controls which step is displayed.
+Routes read topics and problem data from `src/data/`. The problem tables, dashboard, and progress views share the progress store. It uses local browser storage for guests and an account-scoped cache with Supabase synchronization for signed-in users. Visualization definitions select a pure graph or sorting step generator, while the player controls which step is displayed.
 
 | Path                                                              | Responsibility                                                                                                             |
 | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | [`src/routes/`](src/routes/README.md)                             | Dashboard, practice, topic pages, progress, bookmarks, revision, visualization routes, login, and the protected workspace. |
 | [`src/data/`](src/data/)                                          | Problem catalogs, topic definitions, learning order, and supplemental practice.                                            |
 | [`src/components/`](src/components/)                              | App shell, problem rows, notes, authentication controls, and visualization UI.                                             |
-| [`src/lib/progress-store.ts`](src/lib/progress-store.ts)          | Browser progress storage and updates across tabs.                                                                          |
+| [`src/lib/progress-store.ts`](src/lib/progress-store.ts)          | Progress state, browser storage, and updates across tabs.                                                                          |
 | [`src/lib/visualizations/`](src/lib/visualizations/)              | Visualization registry, input parsing, and step generators.                                                                |
 | [`src/lib/auth/`](src/lib/auth/)                                  | Supabase clients, sign-in flow, session handling, and profile initialization.                                              |
 | [`src/hooks/`](src/hooks/)                                        | Hooks for interactions such as visualization playback.                                                                     |
@@ -158,18 +165,18 @@ npm run build
 
 ## Optional authentication and database setup
 
-GitHub sign-in adds an authenticated profile and access to the workspace. The current learning progress store uses browser storage. Cloud Sheets and My Drafts are marked as coming soon in the workspace.
+GitHub sign-in adds an authenticated profile and access to the workspace. Signed-in progress sync requires the progress database migrations. Cloud Sheets and My Drafts are marked as coming soon in the workspace.
 
 1. Create a Supabase project and copy `.env.example` to `.env.local`. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
 2. Create a GitHub OAuth app and set its callback to `https://<project-ref>.supabase.co/auth/v1/callback`. Enable GitHub in Supabase and enter the OAuth app credentials there.
 3. Set the Supabase Site URL to your deployment origin. Allow the application callback URL for each environment. For development on port 8080, add `http://localhost:8080/auth/callback` and `http://localhost:8080/auth/callback?**`. Use the actual port if Vite starts on a different one. The query-compatible entry lets sign-in return to the requested route.
-4. [Apply the migrations to the hosted project](docs/database.md#apply-migrations-to-a-hosted-project) before testing sign-in. They create the profile table and enable its Row-Level Security policies. For a local database, use the [local setup instructions](docs/database.md#local-development).
+4. [Apply the migrations to the hosted project](docs/database.md#apply-migrations-to-a-hosted-project) before testing sign-in. They create the profile and progress tables and apply the account-level Row-Level Security policies. For a local database, use the [local setup instructions](docs/database.md#local-development).
 
 The frontend uses the public publishable key. Keep the GitHub client secret and Supabase service-role keys in their respective server settings, and keep `.env.local` out of Git.
 
 ## Deployment
 
-The public demo runs on Vercel. Import the repository, select Node.js 22 or newer, and use `npm run build`. Deploy the server and assets together so routes and the authentication callback are available. Add the optional Supabase variables and production redirect when enabling sign-in.
+The public demo runs on Vercel. Import the repository, select Node.js 22 or newer, and use `npm run build`. Deploy the server and assets together so routes and the authentication callback are available. When enabling sign-in, add the Supabase variables and production redirect, then [apply and verify the hosted database migrations](docs/database.md#apply-migrations-to-a-hosted-project) before deploying the client. This includes the progress and operation-deduplication migrations as well as any pending schema updates.
 
 The default local production build emits a Cloudflare Worker configuration under `.output/server/`. To run that build locally with Wrangler installed, use `npx wrangler dev --local --config .output/server/wrangler.json` from the repository root. `npm run dev` is the simplest way to start the app while editing.
 
