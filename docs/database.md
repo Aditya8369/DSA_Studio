@@ -194,7 +194,26 @@ npx supabase@3.5.0 db reset
 
 **Warning:** Resetting discards local database data. Do not target production databases with development reset commands.
 
-Hosted project configuration and deployment should be handled by authorized maintainers.
+### Apply migrations to a hosted project
+
+Use an account with permission to manage the project. From the repository root, set the project reference to the one in your `VITE_SUPABASE_URL`. For example, the reference in `https://example-ref.supabase.co` is `example-ref`.
+
+```bash
+dsa_supabase_project_ref='replace-with-your-project-ref'
+npx supabase@3.5.0 login
+npx supabase@3.5.0 db push --remote="$dsa_supabase_project_ref" --dry-run
+```
+
+On a new project, the preview should list `20261204094412_create_database_schema.sql` and `20261204095733_enable_rls_policies.sql`. The first creates tables, including `public.profiles`. The second installs the access policies. Stop if the preview targets the wrong project or shows unexpected migrations.
+
+```bash
+npx supabase@3.5.0 db push --remote="$dsa_supabase_project_ref"
+npx supabase@3.5.0 migration list --remote="$dsa_supabase_project_ref"
+```
+
+Confirm that both versions appear in the remote migration history before testing GitHub sign-in. For an existing project, review its migration history and take a backup before applying pending migrations.
+
+See Supabase's [deployment guide](https://supabase.com/docs/guides/deployment/database-migrations).
 
 ## Database Security Testing
 

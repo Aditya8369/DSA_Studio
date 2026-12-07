@@ -1,6 +1,6 @@
 # DSA Studio
 
-A practice tracker for data structures and algorithms. Follow a 23-topic roadmap, work through curated problems, and keep bookmarks, revision flags, and notes alongside your progress. Four interactive visualizations let you step through graph traversals and sorting algorithms.
+A practice tracker for data structures and algorithms. Follow a 22-topic roadmap, work through curated problems, and keep bookmarks, revision flags, and notes alongside your progress. Four interactive visualizations let you step through graph traversals and sorting algorithms.
 
 [Live demo](https://dsa-studio-nine.vercel.app/) · [GitHub repository](https://github.com/KanishJebaMathewM/DSA_Studio) · [Features](#features) · [Contribute](#contributing) · [Community](#community)
 
@@ -11,10 +11,10 @@ A practice tracker for data structures and algorithms. Follow a 23-topic roadmap
 The screenshots and recordings below show the app running with sample progress in a local browser.
 
 - [Dashboard](docs/assets/readme/dashboard.webp). See your completion summary and recent activity. Search for a topic or problem from the top bar.
-- [Practice](docs/assets/readme/practice.webp). Browse topics in learning order and filter the roadmap by difficulty, platform, or status.
+- [Practice](docs/assets/readme/practice.webp). Browse topics in learning order and use search to narrow the list. Open a topic to filter its problems by difficulty, platform, or status.
 - [Topic page](docs/assets/readme/topic.webp). Open a problem on its original platform, mark it complete, or save it to revisit.
 - [Progress](docs/assets/readme/progress.webp). Review completions by topic and difficulty, and see what you solved recently.
-- [Bookmarks](docs/assets/readme/bookmarks.webp). Find problems you saved, with filters to narrow the list.
+- [Bookmarks](docs/assets/readme/bookmarks.webp). Find problems you saved and narrow the list with the global search.
 - [Revision](docs/assets/readme/revision.webp). Revisit flagged problems and use the topic groups and filters.
 - [Visualizations](docs/assets/readme/visualizations.webp). Step through a graph traversal and see the queue, visited nodes, and traversal order update.
 - [Notes](docs/assets/readme/notes.webp). Save an approach or edge case beside the problem. The editor saves as you type.
@@ -58,7 +58,7 @@ Open **Practice**, choose a topic, and use the difficulty and platform filters t
 
 ## Learning roadmap
 
-The learning path has three tiers. The node-based graph track follows the ordered 22 entries as an additional practice sheet.
+The learning path has 22 topics in three tiers. The **Graphs — Node-Based** sheet is available separately for extra practice.
 
 <details>
 <summary>Foundation · Topics 1–8</summary>
@@ -88,7 +88,7 @@ The learning path has three tiers. The node-based graph track follows the ordere
 </details>
 
 <details>
-<summary>Advanced · Topics 16–23</summary>
+<summary>Advanced · Topics 16–22</summary>
 
 16. Graphs
 17. Dynamic Programming
@@ -97,7 +97,6 @@ The learning path has three tiers. The node-based graph track follows the ordere
 20. Matrix / 2D Grid
 21. String Algorithms
 22. Segment Tree & Fenwick Tree
-23. Graphs — Node-Based
 
 </details>
 
@@ -164,7 +163,7 @@ GitHub sign-in adds an authenticated profile and access to the workspace. The cu
 1. Create a Supabase project and copy `.env.example` to `.env.local`. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
 2. Create a GitHub OAuth app and set its callback to `https://<project-ref>.supabase.co/auth/v1/callback`. Enable GitHub in Supabase and enter the OAuth app credentials there.
 3. Set the Supabase Site URL to your deployment origin. Allow the application callback URL for each environment. For development on port 8080, add `http://localhost:8080/auth/callback` and `http://localhost:8080/auth/callback?**`. Use the actual port if Vite starts on a different one. The query-compatible entry lets sign-in return to the requested route.
-4. Apply the migrations and check the profile schema and Row-Level Security policies. Follow the [database development guide](docs/database.md) for local setup, migrations, and validation.
+4. [Apply the migrations to the hosted project](docs/database.md#apply-migrations-to-a-hosted-project) before testing sign-in. They create the profile table and enable its Row-Level Security policies. For a local database, use the [local setup instructions](docs/database.md#local-development).
 
 The frontend uses the public publishable key. Keep the GitHub client secret and Supabase service-role keys in their respective server settings, and keep `.env.local` out of Git.
 
