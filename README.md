@@ -59,7 +59,7 @@ Open **Practice**, choose a topic, and use the difficulty and platform filters t
 
 ## Progress synchronization
 
-Guests keep completion, bookmarks, revision flags, and notes in the current browser. With GitHub sign-in configured, DSA Studio syncs that progress through Supabase across signed-in sessions and devices. On first sign-in, it migrates guest progress for that account. Pending updates retry when the browser reconnects. This uses periodic refresh, so changes on another device can take time to appear.
+Guests keep completion, bookmarks, revision flags, and notes in the current browser. With GitHub sign-in configured, DSA Studio syncs that progress through Supabase across signed-in sessions and devices. On first sign-in, it copies this browser’s guest progress if the account has no saved cloud progress. Pending updates retry when the browser reconnects. This uses periodic refresh, so changes on another device can take time to appear.
 
 See the [progress synchronization guide](docs/progress-sync.md) for offline limits, account isolation, local testing, and database operation details.
 
