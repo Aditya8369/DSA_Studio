@@ -10,7 +10,7 @@ import {
 } from "@/lib/problem-filters";
 import { Button } from "@/components/ui/button";
 import { ALL_PLACEMENTS, PROBLEM_MAP } from "@/data/problems";
-import { useProgress } from "@/lib/progress-store";
+import { useProgress, useProgressAccess } from "@/lib/progress-store";
 import { useGlobalSearch } from "@/lib/search-context";
 
 export const Route = createFileRoute("/bookmarks")({
@@ -28,6 +28,7 @@ export const Route = createFileRoute("/bookmarks")({
 
 function BookmarksPage() {
   const progress = useProgress();
+  const { ready } = useProgressAccess();
   const { query, setQuery } = useGlobalSearch();
   const q = query.trim().toLowerCase();
   // TanStack merges the validated values back into the raw URL search.
@@ -61,6 +62,16 @@ function BookmarksPage() {
   }
 
   const totalBookmarkedCount = seenBookmarked.size;
+
+  if (!ready) {
+    return (
+      <AppShell title="Bookmarks">
+        <p className="p-4 text-sm text-muted-foreground">
+          Your bookmarks are temporarily unavailable. Please retry progress synchronization.
+        </p>
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell title="Bookmarks">

@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell } from "@/components/AppShell";
 import { ProgressBar } from "@/components/ProgressBar";
 import { PROBLEM_MAP, TOPICS, UNIQUE_PROBLEM_IDS } from "@/data/problems";
-import { useProgress } from "@/lib/progress-store";
+import { useProgress, useProgressAccess } from "@/lib/progress-store";
 import { useGlobalSearch } from "@/lib/search-context";
 
 export const Route = createFileRoute("/progress")({
@@ -33,6 +33,7 @@ function topicStats(slug: string, progress: ReturnType<typeof useProgress>) {
 
 function ProgressPage() {
   const progress = useProgress();
+  const { ready } = useProgressAccess();
 
   const total = UNIQUE_PROBLEM_IDS.length;
   const solvedIds = UNIQUE_PROBLEM_IDS.filter((id) => progress[id]?.completed);
@@ -77,6 +78,17 @@ function ProgressPage() {
     .filter(([, e]) => e.completedAt)
     .sort((a, b) => new Date(b[1].completedAt!).getTime() - new Date(a[1].completedAt!).getTime())
     .slice(0, 8);
+
+  if (!ready) {
+    return (
+      <AppShell title="Progress">
+        <p className="p-4 text-sm text-muted-foreground">
+          Your progress statistics are temporarily unavailable. Please retry progress
+          synchronization.
+        </p>
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell title="Progress">

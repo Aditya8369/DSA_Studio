@@ -30,7 +30,12 @@ export function UserMenu() {
     setError(null);
 
     try {
-      await signOut();
+      const result = await signOut();
+
+      if (result === "cancelled") {
+        setSigningOut(false);
+        return;
+      }
     } catch {
       setError("Sign-out failed. Please try again.");
       setSigningOut(false);
@@ -96,6 +101,12 @@ export function UserMenu() {
             )}
           </div>
         </DropdownMenuLabel>
+        <DropdownMenuItem asChild>
+          <Link to="/profile" className="cursor-pointer">
+            <UserRound className="mr-2 size-4" />
+            Profile
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link to="/workspace" className="cursor-pointer">
             <LayoutDashboard className="mr-2 size-4" />

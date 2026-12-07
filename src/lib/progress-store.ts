@@ -1,9 +1,6 @@
-// Local progress store. Keyed by canonical problem id so completion
-// synchronizes across every track a problem appears in.
-// Backed by localStorage but exposed through a repository so a Supabase
-// implementation can replace it later without touching UI code.
+import { createContext, useContext, useMemo, useSyncExternalStore } from "react";
 
-import { useSyncExternalStore } from "react";
+import type { BrowserProgressRepository } from "./progress/browser-repository";
 
 export interface ProgressEntry {
   completed: boolean;
@@ -16,7 +13,7 @@ export interface ProgressEntry {
 
 export type ProgressMap = Record<string, ProgressEntry>;
 
-const STORAGE_KEY = "dsa-sheet-progress-v1";
+export const STORAGE_KEY = "dsa-sheet-progress-v1";
 
 const EMPTY_MAP: ProgressMap = Object.freeze({});
 
@@ -25,47 +22,195 @@ function getServerSnapshot(): ProgressMap {
 }
 
 const listeners = new Set<() => void>();
+
 let cache: ProgressMap | null = null;
+
+// ==========================================
+// AUTHENTICATED CLOUD REPOSITORY
+// ==========================================
+
+let activeCloud: BrowserProgressRepository | null = null;
+export interface ProgressAccess {
+  owner: string;
+  ready: boolean;
+  repository: BrowserProgressRepository | null;
+}
+
+const GUEST_ACCESS: ProgressAccess = {
+  owner: "guest",
+  ready: true,
+  repository: null,
+};
+
+export const ProgressAccessContext = createContext<ProgressAccess | undefined>(undefined);
+
+export function useProgressAccess(): ProgressAccess {
+  return useContext(ProgressAccessContext) ?? GUEST_ACCESS;
+}
+let unsubscribeCloud: (() => void) | undefined;
+
+function cloudRepository(): BrowserProgressRepository | null {
+  return typeof window === "undefined" ? null : activeCloud;
+}
+
+/**
+ * Attach the repository belonging to the currently
+ * authenticated account.
+ */
+export function attachCloudProgress(repository: BrowserProgressRepository): () => void {
+  if (typeof window === "undefined") {
+    return () => {};
+  }
+
+  unsubscribeCloud?.();
+
+  activeCloud = repository;
+
+  unsubscribeCloud = repository.subscribe(notify);
+
+  notify();
+
+  return () => {
+    if (activeCloud !== repository) {
+      return;
+    }
+
+    unsubscribeCloud?.();
+
+    unsubscribeCloud = undefined;
+
+    activeCloud = null;
+
+    // Reload guest progress when returning to guest mode.
+    cache = null;
+
+    notify();
+  };
+}
+
+// ==========================================
+// DIRTY DRAFT REGISTRY
+// ==========================================
+
+/** Map of owner → Set<problemId> for in-flight note drafts. */
+const dirtyDraftRegistry = new Map<string, Set<string>>();
+
+/**
+ * Register that problemId has an unsaved draft.
+ * Returns an unregister function.
+ */
+export function registerDirtyDraft(problemId: string, owner: string): () => void {
+  let ids = dirtyDraftRegistry.get(owner);
+  if (!ids) {
+    ids = new Set();
+    dirtyDraftRegistry.set(owner, ids);
+  }
+  ids.add(problemId);
+
+  let removed = false;
+  return () => {
+    if (removed) return;
+    removed = true;
+    const set = dirtyDraftRegistry.get(owner);
+    if (set) {
+      set.delete(problemId);
+      if (set.size === 0) {
+        dirtyDraftRegistry.delete(owner);
+      }
+    }
+  };
+}
+
+/** True when any registered draft is dirty. */
+export function hasDirtyDrafts(): boolean {
+  for (const ids of dirtyDraftRegistry.values()) {
+    if (ids.size > 0) return true;
+  }
+  return false;
+}
+
+/**
+ * Used before sign-out to prevent accidental loss
+ * of progress that exists only in memory.
+ */
+export function hasVolatileProgress(): boolean {
+  return (cloudRepository()?.hasVolatileData() ?? false) || hasDirtyDrafts();
+}
+
+/**
+ * Choose the correct progress source.
+ */
+function visibleSnapshot(): ProgressMap {
+  return cloudRepository()?.getSnapshot().progress ?? snapshot();
+}
+
+// ==========================================
+// EXISTING GUEST LOCAL STORAGE
+// ==========================================
 
 function isBrowser(): boolean {
   try {
     return typeof window !== "undefined" && typeof localStorage !== "undefined";
   } catch {
-    // Accessing localStorage can throw in privacy-restricted browser contexts.
     return false;
   }
 }
 
 function read(): ProgressMap {
-  if (typeof window === "undefined") return EMPTY_MAP;
-  if (cache) return cache;
-  if (!isBrowser()) return EMPTY_MAP;
+  if (typeof window === "undefined") {
+    return EMPTY_MAP;
+  }
+
+  if (cache) {
+    return cache;
+  }
+
+  if (!isBrowser()) {
+    return EMPTY_MAP;
+  }
+
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return (cache = EMPTY_MAP);
+
+    if (!raw) {
+      return (cache = EMPTY_MAP);
+    }
+
     const parsed = JSON.parse(raw);
+
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
       return (cache = EMPTY_MAP);
     }
+
     const normalized: ProgressMap = {};
+
     for (const [id, entry] of Object.entries(parsed)) {
       if (entry && typeof entry === "object" && !Array.isArray(entry)) {
-        normalized[id] = { ...defaultEntry(), ...(entry as ProgressEntry) };
+        normalized[id] = {
+          ...defaultEntry(),
+          ...(entry as ProgressEntry),
+        };
       }
     }
+
     cache = normalized;
   } catch {
     cache = EMPTY_MAP;
   }
+
   return cache;
 }
 
-// Edits that have not reached localStorage yet, as field-level patches. They
-// stay here until a save succeeds, so a failed save never discards them.
+// ==========================================
+// GUEST PENDING EDITS
+// ==========================================
+
 const pending = new Map<string, Partial<ProgressEntry>>();
+
 let pendingReset = false;
 
 let view: ProgressMap | null = null;
+
 let viewBase: ProgressMap | null = null;
 
 function hasPending(): boolean {
@@ -74,84 +219,128 @@ function hasPending(): boolean {
 
 function applyPending(stored: ProgressMap): ProgressMap {
   const next: ProgressMap = pendingReset ? {} : { ...stored };
+
   for (const [id, patch] of pending) {
-    next[id] = { ...defaultEntry(), ...next[id], ...patch };
+    next[id] = {
+      ...defaultEntry(),
+      ...next[id],
+      ...patch,
+    };
   }
+
   return next;
 }
 
-// What the UI sees: stored progress plus pending edits. The result is reused
-// until either changes, because useSyncExternalStore needs a stable reference.
+/**
+ * Stable guest snapshot containing saved progress
+ * and pending local edits.
+ */
 function snapshot(): ProgressMap {
   const stored = read();
-  if (!hasPending()) return stored;
+
+  if (!hasPending()) {
+    return stored;
+  }
+
   if (!view || viewBase !== stored) {
     view = applyPending(stored);
+
     viewBase = stored;
   }
+
   return view;
 }
 
 function notify(): void {
-  listeners.forEach((l) => l());
+  listeners.forEach((listener) => listener());
 }
 
-// Merge pending edits into the latest stored map and save it. Synchronous, so
-// nothing else in this tab can run between the read and the write.
+// ==========================================
+// GUEST PERSISTENCE
+// ==========================================
+
 function commit(): void {
-  if (!hasPending() || !isBrowser()) return;
+  if (!hasPending() || !isBrowser()) {
+    return;
+  }
+
   cache = null;
+
   const next = applyPending(read());
+
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
   } catch {
-    // Storage is full or blocked: keep the edits pending and retry later.
+    // Preserve pending guest edits if storage fails.
     notify();
+
     return;
   }
+
   cache = next;
+
   pending.clear();
+
   pendingReset = false;
+
   view = null;
+
   notify();
 }
 
-// Browsers pass localStorage changes to other tabs asynchronously. Holding the
-// lock briefly after a save lets the next tab see it before it reads.
 const SETTLE_MS = 50;
 
 let commitScheduled = false;
+
 let unloadHooked = false;
 
-// Save under a Web Lock so that only one tab at a time runs commit(). Browsers
-// without Web Locks (or pages not allowed to use them) save immediately.
 function scheduleCommit(): void {
-  if (!isBrowser()) return;
-  const locks = typeof navigator === "undefined" ? undefined : navigator.locks;
-  if (!locks) {
-    commit();
+  if (!isBrowser()) {
     return;
   }
+
+  const locks = typeof navigator === "undefined" ? undefined : navigator.locks;
+
+  if (!locks) {
+    commit();
+
+    return;
+  }
+
   if (!unloadHooked) {
     unloadHooked = true;
-    // Last chance to save: the page may be gone before the lock is granted.
+
     window.addEventListener("pagehide", commit);
   }
-  if (commitScheduled) return;
+
+  if (commitScheduled) {
+    return;
+  }
+
   commitScheduled = true;
+
   const run = () => {
     commitScheduled = false;
+
     commit();
   };
+
   locks
     .request(STORAGE_KEY, async () => {
       run();
+
       await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
     })
     .catch(() => {
-      if (commitScheduled) run();
+      if (commitScheduled) {
+        run();
+      }
     });
 }
+
+// ==========================================
+// PUBLIC PROGRESS INTERFACE
+// ==========================================
 
 export function defaultEntry(): ProgressEntry {
   return {
@@ -165,101 +354,237 @@ export function defaultEntry(): ProgressEntry {
 }
 
 export function getEntry(id: string): ProgressEntry {
-  const entry = snapshot()[id];
+  const entry = visibleSnapshot()[id];
+
   return entry ? { ...defaultEntry(), ...entry } : defaultEntry();
 }
 
-/** True when a note contains more than whitespace. */
 export function hasNotes(notes: string | undefined): boolean {
   return !!notes && notes.trim() !== "";
 }
 
 export function getAllProgress(): ProgressMap {
-  return snapshot();
+  return visibleSnapshot();
 }
 
 type EntryPatch = Partial<ProgressEntry> | ((entry: ProgressEntry) => Partial<ProgressEntry>);
 
-function update(id: string, patch: EntryPatch): void {
-  // Re-read from storage so we build on the latest data, not a stale
-  // in-memory copy.
+/**
+ * Route authenticated mutations to Supabase.
+ * Preserve the original localStorage path for guests.
+ */
+function update(
+  id: string,
+  patch: EntryPatch,
+  cloud: BrowserProgressRepository | null = cloudRepository(),
+): void {
+  if (cloud) {
+    const current = cloud.getSnapshot().progress[id];
+
+    const existing = current ? { ...defaultEntry(), ...current } : defaultEntry();
+
+    const changes = typeof patch === "function" ? patch(existing) : patch;
+
+    cloud.patch(id, changes);
+
+    return;
+  }
+
+  // Original guest update behavior.
+
   cache = null;
+
   const current = snapshot();
+
   const existing = current[id] ? { ...defaultEntry(), ...current[id] } : defaultEntry();
-  // Updater functions receive the freshly read entry, so toggles flip the
-  // latest stored value rather than a stale cached one.
+
   const changes = typeof patch === "function" ? patch(existing) : patch;
-  // Only the changed fields are queued, so saving can't revert other fields
-  // or problems that another tab changed in the meantime.
-  pending.set(id, { ...pending.get(id), ...changes });
+
+  pending.set(id, {
+    ...pending.get(id),
+    ...changes,
+  });
+
   view = null;
+
   notify();
+
   scheduleCommit();
 }
 
 export const progressRepo = {
   toggleCompleted(id: string): void {
-    update(id, (e) => ({
-      completed: !e.completed,
-      completedAt: !e.completed ? new Date().toISOString() : null,
+    update(id, (entry) => ({
+      completed: !entry.completed,
+
+      completedAt: !entry.completed ? new Date().toISOString() : null,
     }));
   },
+
   toggleBookmarked(id: string): void {
-    update(id, (e) => ({ bookmarked: !e.bookmarked }));
-  },
-  toggleNeedsRevision(id: string): void {
-    update(id, (e) => ({
-      needsRevision: !e.needsRevision,
-      lastRevisedAt: !e.needsRevision ? null : new Date().toISOString(),
+    update(id, (entry) => ({
+      bookmarked: !entry.bookmarked,
     }));
   },
+
+  toggleNeedsRevision(id: string): void {
+    update(id, (entry) => ({
+      needsRevision: !entry.needsRevision,
+
+      lastRevisedAt: !entry.needsRevision ? null : new Date().toISOString(),
+    }));
+  },
+
   setNotes(id: string, notes: string): void {
     update(id, { notes });
   },
+
   resetAll(): void {
+    const cloud = cloudRepository();
+
+    if (cloud) {
+      cloud.reset();
+
+      return;
+    }
+
+    // Original guest reset behavior.
+
     pending.clear();
+
     pendingReset = true;
+
     view = null;
+
     notify();
+
     scheduleCommit();
   },
 };
 
-// The browser fires `storage` in every *other* tab of the same origin when
-// localStorage changes. Drop our cache and re-render so this tab shows the
-// new progress. `key === null` means the other tab called localStorage.clear().
-function onStorage(e: StorageEvent): void {
-  if (e.key !== null && e.key !== STORAGE_KEY) return;
+// ==========================================
+// GUEST CROSS-TAB SYNCHRONIZATION
+// ==========================================
+
+function onStorage(event: StorageEvent): void {
+  if (event.key !== null && event.key !== STORAGE_KEY) {
+    return;
+  }
+
   cache = null;
+
   notify();
-  // Retry edits left over from a failed save; there may be room now.
-  if (hasPending()) scheduleCommit();
+
+  if (hasPending()) {
+    scheduleCommit();
+  }
 }
 
-function subscribe(cb: () => void): () => void {
+function subscribe(callback: () => void): () => void {
   if (listeners.size === 0 && isBrowser()) {
-    // No listener was attached while there were no subscribers, so storage
-    // events from other tabs may have been missed. Drop the cache so the
-    // next read loads fresh data from localStorage.
     cache = null;
+
     window.addEventListener("storage", onStorage);
   }
-  listeners.add(cb);
+
+  listeners.add(callback);
+
   return () => {
-    listeners.delete(cb);
+    listeners.delete(callback);
+
     if (listeners.size === 0 && isBrowser()) {
       window.removeEventListener("storage", onStorage);
     }
   };
 }
 
-// Hook: subscribe components to progress changes.
+// ==========================================
+// REACT HOOKS
+// ==========================================
+
+export function useProgressActions() {
+  const { repository, ready } = useProgressAccess();
+
+  return useMemo(() => {
+    function apply(id: string, patch: EntryPatch): void {
+      if (!ready) return;
+
+      update(id, patch, repository);
+    }
+
+    return {
+      toggleCompleted(id: string): void {
+        apply(id, (entry) => ({
+          completed: !entry.completed,
+          completedAt: !entry.completed ? new Date().toISOString() : null,
+        }));
+      },
+
+      toggleBookmarked(id: string): void {
+        apply(id, (entry) => ({
+          bookmarked: !entry.bookmarked,
+        }));
+      },
+
+      toggleNeedsRevision(id: string): void {
+        apply(id, (entry) => ({
+          needsRevision: !entry.needsRevision,
+          lastRevisedAt: !entry.needsRevision ? null : new Date().toISOString(),
+        }));
+      },
+
+      setNotes(id: string, notes: string): void {
+        if (!ready) return;
+
+        if (repository) {
+          const saved = repository.saveNoteDraft(id, notes);
+          if (!saved) {
+            window.dispatchEvent(
+              new CustomEvent("dsa:save-error", {
+                detail: {
+                  message:
+                    "Note could not be saved. Your draft is preserved — sync will retry automatically.",
+                },
+              }),
+            );
+          }
+          return;
+        }
+
+        update(id, { notes }, null);
+      },
+    };
+  }, [repository, ready]);
+}
+
 export function useProgress(): ProgressMap {
-  return useSyncExternalStore(subscribe, snapshot, getServerSnapshot);
+  const access = useContext(ProgressAccessContext);
+
+  return useSyncExternalStore(
+    access?.repository?.subscribe ?? subscribe,
+    () => {
+      if (!access) {
+        return visibleSnapshot();
+      }
+
+      if (!access.ready) {
+        return EMPTY_MAP;
+      }
+
+      if (access.repository) {
+        return access.repository.getSnapshot().progress;
+      }
+
+      return snapshot();
+    },
+    getServerSnapshot,
+  );
 }
 
 export function useProgressEntry(id: string): ProgressEntry {
   const all = useProgress();
+
   const entry = all[id];
+
   return entry ? { ...defaultEntry(), ...entry } : defaultEntry();
 }

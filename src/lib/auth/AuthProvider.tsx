@@ -12,6 +12,7 @@ import { useRef } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { resolveSessionState } from "./session-state";
 import { redirectAfterSignOut } from "./navigation";
+import { hasDirtyDrafts, hasVolatileProgress } from "../progress-store";
 
 interface AuthProviderProps {
   children: ReactNode;
@@ -104,8 +105,31 @@ export function AuthProvider({ children, initialUser }: AuthProviderProps) {
     }
   }
 
-  async function signOut() {
+  async function signOut(): Promise<void | "cancelled"> {
     setError(null);
+
+    // Warn before losing memory-only pending edits (queued operations not yet synced).
+    if (hasVolatileProgress()) {
+      const confirmed = window.confirm(
+        "Some progress is only stored in memory. Signing out may lose these changes. Sign out anyway?",
+      );
+
+      if (!confirmed) {
+        return "cancelled";
+      }
+    }
+
+    // Separately warn if there are note drafts that have not yet been flushed
+    // to the account (i.e. the debounce window is still open).
+    if (hasDirtyDrafts()) {
+      const confirmedLoss = window.confirm(
+        "Some notes may not have been saved to your account. They will be lost on sign-out. Continue?",
+      );
+
+      if (!confirmedLoss) {
+        return "cancelled";
+      }
+    }
 
     try {
       const supabase = getSupabaseBrowserClient();
@@ -119,12 +143,17 @@ export function AuthProvider({ children, initialUser }: AuthProviderProps) {
       }
 
       setUser(null);
+
       setStatus("unauthenticated");
 
-      // Reload a public route and discard private in-memory state.
+      // Preserve the existing logout behavior.
+      // Reload the public route and discard private
+      // in-memory application state.
+
       redirectAfterSignOut();
     } catch (err) {
       setError("Unable to sign out. Please try again.");
+
       throw err;
     }
   }

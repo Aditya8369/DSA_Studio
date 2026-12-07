@@ -52,7 +52,6 @@ Profile initialization requires the Supabase database schema and RLS policies. S
 - Keep GitHub client secrets and Supabase service-role keys private.
 - Authentication remains optional when Supabase is not configured.
 
-
 # 🚀 DSA Studio — Data Structures & Algorithms Practice Tracker
 
 <div align="center">
@@ -171,7 +170,7 @@ When preparing for technical interviews or competitive programming, learners oft
 - **Multi-Platform Integration**: Direct links to vetted problems on LeetCode and GeeksforGeeks, plus CSES and AtCoder challenge suites.
 - **Revision Queue & Bookmarks**: Flag problems you want to revisit and work through them from a dedicated revision list. Maintain a custom list of bookmarked questions for quick reference before interview rounds.
 - **Instant Search & Topic Filters**: Search problems by name, topic, or pattern from any page, then narrow each topic by difficulty, platform, and status (solved, unsolved, revision, bookmarked).
-- **Local-First Privacy**: Your progress is stored only in your browser — no account or login required. The hosted site uses Vercel Web Analytics for anonymous page-view counts, and a single cookie remembers whether the sidebar is collapsed; your progress data never leaves your device.
+- **Local-First Privacy**: Guest progress stays in the browser without requiring an account. For authenticated users, progress and personal notes synchronize to Supabase and may be cached locally for offline access. The hosted site uses Vercel Web Analytics for page-view counts, and a cookie remembers whether the sidebar is collapsed.
 - **Responsive & Modern UI**: Built with React 19, Tailwind CSS v4, Lucide icons, and Radix UI components with complete Dark/Light mode support.
 
 ---
@@ -242,6 +241,161 @@ Foundation (Phases 1–8)  ──►  Intermediate (Phases 9–15)  ──►  A
 23. **Graphs — Node-Based**: Adjacency-list graphs built from node references — graph cloning, Disjoint Set Union, weighted shortest paths, and strongly connected components. Complements the grid-focused Graphs track.
 
 ---
+
+## Progress Synchronization
+
+DSA Studio supports cloud-based progress synchronization for authenticated users while preserving the existing localStorage-based experience for guests.
+
+### Features
+
+- Persistent completion status, bookmarks, revision flags and personal notes.
+- Progress synchronization across authenticated browser sessions and devices.
+- Optimistic UI updates with an offline operation queue.
+- Automatic synchronization when connectivity is restored.
+- Account-specific local caching.
+- Idempotent mutation retries to prevent duplicate operations.
+- Row Level Security (RLS) for account-level data isolation.
+
+### Guest and Authenticated Behavior
+
+| Feature                      | Guest              | Authenticated User                   |
+| ---------------------------- | ------------------ | ------------------------------------ |
+| Progress storage             | localStorage       | Supabase PostgreSQL                  |
+| Offline updates              | Supported          | Supported through pending operations |
+| Cross-device synchronization | Not supported      | Supported                            |
+| Account-specific cache       | Not applicable     | Supported                            |
+| Automatic synchronization    | Local browser only | Cloud synchronization                |
+
+Guest progress remains under the original `dsa-sheet-progress-v1` localStorage key. Signing in does not automatically import guest progress into the authenticated account.
+
+### Database Schema
+
+Progress synchronization uses two additional database tables.
+
+#### `user_progress`
+
+Stores progress for each authenticated user and problem.
+
+| Column          | Type        | Description                                 |
+| --------------- | ----------- | ------------------------------------------- |
+| user_id         | UUID        | References the authenticated user           |
+| problem_id      | TEXT        | Unique problem identifier within an account |
+| completed       | BOOLEAN     | Problem completion status                   |
+| bookmarked      | BOOLEAN     | Bookmark status                             |
+| needs_revision  | BOOLEAN     | Revision flag                               |
+| notes           | TEXT        | Personal problem notes                      |
+| completed_at    | TIMESTAMPTZ | Completion timestamp                        |
+| last_revised_at | TIMESTAMPTZ | Last revision timestamp                     |
+| created_at      | TIMESTAMPTZ | Record creation timestamp                   |
+| updated_at      | TIMESTAMPTZ | Last modification timestamp                 |
+
+The composite primary key `(user_id, problem_id)` prevents duplicate progress records for the same problem and account.
+
+#### `user_progress_operations`
+
+Stores operation identifiers and request hashes to support safe mutation retries.
+
+Each operation is identified by `(user_id, operation_id)`. Replaying an already-applied operation does not repeat its database mutation.
+
+### Synchronization Strategy
+
+Authenticated progress changes are first recorded in an account-specific local operation queue and immediately reflected in the UI.
+
+The synchronization engine processes pending operations sequentially and submits authenticated requests to Supabase through server functions.
+
+The database RPC `apply_user_progress_operation` applies field-level updates and records operation identifiers within a transaction.
+
+Successfully processed operations are acknowledged and removed from the pending queue. Failed operations remain available for subsequent retries.
+
+Confirmed cloud progress is cached separately from pending optimistic changes.
+
+Synchronization is triggered by:
+
+- Initial application load.
+- Progress modifications.
+- Network reconnection.
+- Window focus.
+- Browser visibility changes.
+- Periodic refresh while the application is visible.
+
+Web Locks are used where available to coordinate synchronization between browser tabs.
+
+### Security
+
+- Server functions verify the authenticated session before accessing progress records.
+- Row Level Security restricts progress access to the owning account.
+- Expected account identifiers are validated against the authenticated user.
+- Database mutations use validated field-level patches.
+- Anonymous access to authenticated progress tables and the synchronization RPC is restricted.
+- Account switching disposes the previous account's active repository.
+- Guest data is kept separate from authenticated progress data.
+
+### Offline Behavior
+
+Previously confirmed progress is available from the account-specific local cache when the application is running offline.
+
+Pending changes are retained locally and retried when connectivity returns.
+
+If persistent browser storage is unavailable, new operations may be retained temporarily in memory. A warning is displayed because memory-only operations cannot survive a page reload.
+
+### Local Development
+
+Start the local Supabase environment and apply pending migrations:
+
+```bash
+npx supabase@3.5.0 start
+npx supabase@3.5.0 db push --local
+```
+
+> **Hosted deployment:** Local migrations do not update the hosted
+> Supabase database. Before deploying the authenticated client,
+> follow the hosted migration instructions in the Vercel Deployment
+> section.
+
+Configure the application's Supabase environment variables using the appropriate development project URL and publishable key.
+
+Start the application:
+
+```bash
+npm install
+npm run dev
+```
+
+Use the existing GitHub OAuth setup to test authenticated progress synchronization.
+
+### Testing
+
+Run the progress synchronization regression tests:
+
+```bash
+npx vitest run --config vitest.config.ts progress-
+```
+
+Run database tests and schema validation:
+
+```bash
+npx supabase@3.5.0 test db
+npx supabase@3.5.0 db lint --schema public --level warning --fail-on warning
+```
+
+Run TypeScript verification, application tests and production build:
+
+```bash
+npx tsc --noEmit
+npm run test
+npm run build
+```
+
+### Current Limitations
+
+- Cross-device synchronization uses periodic refresh rather than Supabase Realtime.
+- Memory-only pending operations cannot survive browser restarts.
+- Cross-tab ordering guarantees are weaker in browsers without Web Locks.
+- Account-specific local caching does not provide encrypted local storage.
+- Cached progress does not make the entire application available offline.
+- The operation deduplication ledger currently has no automatic retention policy.
+  For implementation details, see the
+  [Progress Synchronization Architecture](docs/progress-sync.md).
 
 ## 🏛️ Classical Algorithm Coverage
 
@@ -383,15 +537,55 @@ environment configuration, and security testing.
 
 ### Vercel Deployment
 
+#### Hosted Supabase Database Prerequisites
+
+When Supabase authentication is enabled, apply all pending database
+migrations to the hosted Supabase project before deploying the client.
+
+Progress synchronization requires the following migrations:
+
+- `20261205104504_create_user_progress.sql`
+- `20261205111645_add_progress_operation_deduplication.sql`
+
+The existing database foundation and RLS migrations must also be applied.
+
+Authenticate with the Supabase CLI and explicitly link the intended hosted project. Replace `<project-ref>` with the project reference from your Supabase Dashboard.
+
+```bash
+npx supabase@3.5.0 login
+npx supabase@3.5.0 link --project-ref <project-ref>
+npx supabase@3.5.0 migration list --remote
+npx supabase@3.5.0 db push --remote --dry-run
+```
+
+Verify that the linked project matches the Supabase project configured in the deployment environment before applying migrations.
+
+Review the target project and pending migrations before applying them:
+
+```bash
+npx supabase@3.5.0 db push --remote
+npx supabase@3.5.0 migration list --remote
+```
+
+Verify that both progress migrations have been applied successfully.
+
+If the hosted schema was previously modified manually, reconcile the
+schema and migration history before applying additional migrations.
+
+Do not deploy the updated client before the required database schema
+is available.
+
+#### Application Deployment
+
 1. Import the repository into your Vercel Dashboard.
-2. Configure project settings:
+2. Configure the project settings:
    - **Framework Preset**: Other / Vite
    - **Root Directory**: `./`
    - **Build Command**: `npm run build`
    - **Output Directory**: `.output/public`
-3. Click **Deploy**.
-
----
+3. Configure the Supabase environment variables if authentication is enabled.
+4. Confirm that the required hosted migrations have been applied.
+5. Click **Deploy**.
 
 ## 🤝 Contributing
 
