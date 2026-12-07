@@ -1,6 +1,6 @@
 # DSA Studio
 
-A practice tracker for data structures and algorithms. Follow a 22-topic roadmap, work through curated problems, and keep bookmarks, revision flags, and notes alongside your progress. Four interactive visualizations let you step through graph traversals and sorting algorithms.
+A practice tracker for data structures and algorithms. Follow 22 ordered topics and a supplemental graph sheet, work through curated problems, and keep bookmarks, revision flags, and notes alongside your progress. Four interactive visualizations let you step through graph traversals and sorting algorithms.
 
 [Live demo](https://dsa-studio-nine.vercel.app/) · [GitHub repository](https://github.com/KanishJebaMathewM/DSA_Studio) · [Features](#features) · [Contribute](#contributing) · [Community](#community)
 
@@ -25,7 +25,7 @@ The screenshots and recordings below show the app running with sample progress i
 ![Practice topics in learning order](docs/assets/readme/practice.webp)
 ![Graph topic with problem filters and completion controls](docs/assets/readme/topic.webp)
 ![Completion breakdown and recent progress](docs/assets/readme/progress.webp)
-![Bookmarked problems and filters](docs/assets/readme/bookmarks.webp)
+![Bookmarks showing a saved graph problem and global search](docs/assets/readme/bookmarks.webp)
 ![Revision queue with topic and difficulty filters](docs/assets/readme/revision.webp)
 ![Breadth-first search with its active graph, queue, and traversal state](docs/assets/readme/visualizations.webp)
 ![Saved notes for a graph problem](docs/assets/readme/notes.webp)
@@ -65,7 +65,7 @@ See the [progress synchronization guide](docs/progress-sync.md) for offline limi
 
 ## Learning roadmap
 
-The learning path has 22 topics in three tiers. The **Graphs — Node-Based** sheet is available separately for extra practice.
+The 23 learning entries include the 22 ordered topics below and the separate **Graphs — Node-Based** practice sheet. The ordered topics are organized in three tiers.
 
 <details>
 <summary>Foundation · Topics 1–8</summary>
@@ -184,7 +184,7 @@ The default local production build emits a Cloudflare Worker configuration under
 
 Read the [contribution guide](CONTRIBUTING.md), then look through [open issues](https://github.com/KanishJebaMathewM/DSA_Studio/issues) or [good first issues](https://github.com/KanishJebaMathewM/DSA_Studio/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). Useful contributions include correcting a problem link, improving a practice filter, adding a visualization, making the interface more accessible, and extending documentation or tests.
 
-- **Problems and topics.** Start in [`src/data/`](src/data/). Add the problem metadata to the appropriate catalog and place its ID in the matching topic level. Update [`roadmap.ts`](src/data/roadmap.ts) when changing the ordered learning path.
+- **Problems and topics.** Start in [`src/data/`](src/data/). For core problems, add the metadata to the appropriate catalog and place the ID in the matching topic level. For extra practice, add metadata to `ADDITIONAL_PROBLEMS` in [`roadmap-additions.ts`](src/data/roadmap-additions.ts) and put the ID under its topic slug in `ADDITIONAL_PLACEMENTS`. The app generates the Additional Practice level from those placements. Update [`roadmap.ts`](src/data/roadmap.ts) when changing the ordered learning path.
 - **Routes and components.** Follow the [routing conventions](src/routes/README.md). Shared UI lives in [`src/components/`](src/components/).
 - **Visualizations.** Use the [registry and step generators](src/lib/visualizations/) as a starting point. Add coverage in [`tests/`](tests/) for input parsing and step output.
 - **Database work.** Start with the [database development guide](docs/database.md) before changing a migration or access policy.

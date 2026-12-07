@@ -204,14 +204,14 @@ npx supabase@3.5.0 login
 npx supabase@3.5.0 db push --remote="$dsa_supabase_project_ref" --dry-run
 ```
 
-On a new project, the preview should list `20261204094412_create_database_schema.sql` and `20261204095733_enable_rls_policies.sql`. The first creates tables, including `public.profiles`. The second installs the access policies. Stop if the preview targets the wrong project or shows unexpected migrations.
+Compare the preview with the SQL files in [`supabase/migrations/`](../supabase/migrations/). A new project should list every migration in the checkout in version order. An existing project should list only the versions missing from its remote migration history. Stop if the preview targets the wrong project or shows unexpected migrations.
 
 ```bash
 npx supabase@3.5.0 db push --remote="$dsa_supabase_project_ref"
 npx supabase@3.5.0 migration list --remote="$dsa_supabase_project_ref"
 ```
 
-Confirm that both versions appear in the remote migration history before testing GitHub sign-in. For an existing project, review its migration history and take a backup before applying pending migrations.
+Before testing GitHub sign-in, confirm that all expected versions from the preview now appear in the remote migration history. For an existing project, review its migration history and take a backup before applying pending migrations.
 
 See Supabase's [deployment guide](https://supabase.com/docs/guides/deployment/database-migrations).
 
