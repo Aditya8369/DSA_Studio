@@ -2,7 +2,15 @@ import { useContext, useEffect, useState, useSyncExternalStore, type ReactNode }
 
 import { AuthContext } from "../auth/auth-context";
 
-import { attachCloudProgress, ProgressAccessContext } from "../progress-store";
+import {
+  attachCloudProgress,
+  ProgressAccessContext,
+  STORAGE_KEY,
+  type ProgressEntry,
+  type ProgressMap,
+} from "../progress-store";
+
+import type { ProgressPatch } from "./progress.types";
 
 import {
   createBrowserProgressRepository,
@@ -11,6 +19,8 @@ import {
 } from "./browser-repository";
 
 import { supabaseProgressTransport } from "./progress-transport";
+
+const GUEST_MIGRATED_KEY = "dsa-studio:guest-migrated-v1";
 
 interface Binding {
   userId: string;
@@ -158,6 +168,56 @@ export function ProgressSyncProvider({ children }: ProgressSyncProviderProps) {
     repository?.getSnapshot ?? getEmptySnapshot,
     getEmptySnapshot,
   );
+
+  useEffect(() => {
+    if (!binding || !state || !state.ready || state.status !== "idle") {
+      return;
+    }
+
+    // Only migrate when cloud has zero records (first sign-in scenario).
+    if (Object.keys(state.progress).length !== 0) {
+      return;
+    }
+
+    const { userId: uid, repository: repo } = binding;
+
+    // Skip if already migrated for this account.
+    if (localStorage.getItem(GUEST_MIGRATED_KEY) === uid) {
+      return;
+    }
+
+    // Mark migrated early to prevent double-run if the effect fires again
+    // before the state reflects the enqueued patches.
+    localStorage.setItem(GUEST_MIGRATED_KEY, uid);
+
+    let guestMap: ProgressMap;
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const parsed: unknown = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return;
+      guestMap = parsed as ProgressMap;
+    } catch {
+      return;
+    }
+
+    for (const [problemId, entry] of Object.entries(guestMap)) {
+      if (!entry || typeof entry !== "object") continue;
+      const e = entry as ProgressEntry;
+      // Skip default/empty entries — nothing worth migrating.
+      if (!e.completed && !e.bookmarked && !e.needsRevision && !e.notes?.trim()) {
+        continue;
+      }
+      const patch: ProgressPatch = {};
+      if (e.completed !== undefined) patch.completed = e.completed;
+      if (e.bookmarked !== undefined) patch.bookmarked = e.bookmarked;
+      if (e.needsRevision !== undefined) patch.needsRevision = e.needsRevision;
+      if (e.notes !== undefined) patch.notes = e.notes;
+      if (e.completedAt !== undefined) patch.completedAt = e.completedAt;
+      if (e.lastRevisedAt !== undefined) patch.lastRevisedAt = e.lastRevisedAt;
+      repo.patch(problemId, patch);
+    }
+  }, [state, binding]);
 
   const isGuest = !userId && auth.status !== "loading" && auth.status !== "authenticated";
 

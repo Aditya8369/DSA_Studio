@@ -13,7 +13,7 @@ export interface ProgressEntry {
 
 export type ProgressMap = Record<string, ProgressEntry>;
 
-const STORAGE_KEY = "dsa-sheet-progress-v1";
+export const STORAGE_KEY = "dsa-sheet-progress-v1";
 
 const EMPTY_MAP: ProgressMap = Object.freeze({});
 
