@@ -56,9 +56,13 @@ jobs:
 
       - name: Start local Supabase
         run: supabase start
+        timeout-minutes: 10
         # supabase/config.jsonc is present and complete.
         # project_id: DSA_Studio, db.major_version: 17.
         # Docker must be available on the runner (ubuntu-latest provides it).
+        # supabase start pulls ~1 GB of Docker images on first run; the 10-minute
+        # timeout guards against silent stalls caused by image-pull rate limits or
+        # transient network failures on the GitHub Actions runner.
 
       - name: Apply migrations
         run: supabase db push --local

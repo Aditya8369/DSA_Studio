@@ -9,6 +9,7 @@ import type { AuthUser } from "../src/lib/auth/types";
 const mocks = vi.hoisted(() => ({
   signOut: vi.fn(),
   hasVolatileProgress: vi.fn(),
+  hasDirtyDrafts: vi.fn(),
   redirectAfterSignOut: vi.fn(),
   unsubscribe: vi.fn(),
   router: {
@@ -22,6 +23,7 @@ vi.mock("../src/lib/auth/config", () => ({
 
 vi.mock("../src/lib/progress-store", () => ({
   hasVolatileProgress: mocks.hasVolatileProgress,
+  hasDirtyDrafts: mocks.hasDirtyDrafts,
 }));
 
 vi.mock("../src/lib/auth/navigation", () => ({
@@ -64,6 +66,7 @@ describe("sign-out cancellation", () => {
     vi.clearAllMocks();
 
     mocks.hasVolatileProgress.mockReturnValue(true);
+    mocks.hasDirtyDrafts.mockReturnValue(false);
     mocks.signOut.mockResolvedValue({ error: null });
   });
 

@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const signOutMocks = vi.hoisted(() => ({
   signOut: vi.fn(),
   hasVolatileProgress: vi.fn(),
+  hasDirtyDrafts: vi.fn(),
   redirectAfterSignOut: vi.fn(),
   unsubscribe: vi.fn(),
   router: { invalidate: vi.fn() },
@@ -25,6 +26,7 @@ vi.mock("../src/lib/progress-store", async (importOriginal) => {
   return {
     ...actual,
     hasVolatileProgress: signOutMocks.hasVolatileProgress,
+    hasDirtyDrafts: signOutMocks.hasDirtyDrafts,
   };
 });
 
@@ -77,6 +79,7 @@ describe("sign-out with dirty drafts", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     signOutMocks.signOut.mockResolvedValue({ error: null });
+    signOutMocks.hasDirtyDrafts.mockReturnValue(false);
   });
 
   afterEach(() => {
@@ -128,5 +131,40 @@ describe("sign-out with dirty drafts", () => {
     expect(confirmSpy).not.toHaveBeenCalled();
     expect(signOutMocks.signOut).toHaveBeenCalledOnce();
     expect(signOutMocks.redirectAfterSignOut).toHaveBeenCalledOnce();
+  });
+
+  it("dirty drafts trigger a second distinct confirm dialog after volatile-progress dialog", async () => {
+    signOutMocks.hasVolatileProgress.mockReturnValue(true);
+    signOutMocks.hasDirtyDrafts.mockReturnValue(true);
+    // First confirm (volatile progress) → accept; second confirm (dirty drafts) → accept.
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+
+    const { result } = renderHook(() => useContext(AuthContext), { wrapper: Wrapper });
+
+    await act(async () => {
+      await result.current!.signOut();
+    });
+
+    // Both dialogs fire because both conditions are true.
+    expect(window.confirm).toHaveBeenCalledTimes(2);
+    expect(signOutMocks.signOut).toHaveBeenCalledWith({ scope: "local" });
+    expect(signOutMocks.redirectAfterSignOut).toHaveBeenCalledOnce();
+  });
+
+  it("cancelling at the dirty-drafts dialog does not sign out", async () => {
+    // No queued cloud volatile data, but there is a dirty draft.
+    signOutMocks.hasVolatileProgress.mockReturnValue(false);
+    signOutMocks.hasDirtyDrafts.mockReturnValue(true);
+    vi.spyOn(window, "confirm").mockReturnValue(false);
+
+    const { result } = renderHook(() => useContext(AuthContext), { wrapper: Wrapper });
+
+    await act(async () => {
+      expect(await result.current!.signOut()).toBe("cancelled");
+    });
+
+    expect(signOutMocks.signOut).not.toHaveBeenCalled();
+    expect(signOutMocks.redirectAfterSignOut).not.toHaveBeenCalled();
+    expect(result.current!.isAuthenticated).toBe(true);
   });
 });
