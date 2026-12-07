@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { Pencil } from "lucide-react";
 
@@ -62,6 +62,7 @@ function ProfilePage() {
   const [bio, setBio] = useState(profile?.bio ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const editSessionRef = useRef(0);
 
   const joinDate = profile?.createdAt
     ? new Date(profile.createdAt).toLocaleDateString(undefined, {
@@ -73,7 +74,9 @@ function ProfilePage() {
 
   function handleOpenChange(next: boolean) {
     if (next) {
-      // Start from the saved values each time the modal opens.
+      // Bump the session counter each time the modal opens so any in-flight
+      // save from a previous session cannot close this new one.
+      editSessionRef.current += 1;
       setDisplayName(profile?.displayName ?? "");
       setBio(profile?.bio ?? "");
       setError(null);
@@ -83,13 +86,16 @@ function ProfilePage() {
 
   async function handleSave(event: React.FormEvent) {
     event.preventDefault();
+    const mySession = editSessionRef.current;
     setSaving(true);
     setError(null);
 
     try {
       await updateProfile({ data: { displayName, bio } });
       await router.invalidate();
-      setOpen(false);
+      // Only close the dialog if the user hasn't opened a newer edit session
+      // while this save was in flight.
+      if (editSessionRef.current === mySession) setOpen(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to save your profile.");
     } finally {
