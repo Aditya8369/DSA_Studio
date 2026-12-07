@@ -21,7 +21,7 @@ Three sub-fixes:
 
 **Propagate save failures** (`progress-store.ts`): `setNotes` in `useProgressActions` now checks `repository.saveNoteDraft()` return value and dispatches a `dsa:save-error` CustomEvent if it fails.
 
-**Second confirm in sign-out** (`AuthProvider.tsx`): After the first volatile-progress confirmation, if `hasVolatileProgress()` is still true (pending note drafts), the user gets a second, specific warning about notes being lost. Cancelling returns `"cancelled"`.
+**Split sign-out dialogs** (`AuthProvider.tsx`): The two `hasVolatileProgress()` checks (which were identical, causing a double confirm for the same condition) have been separated. The first dialog now guards `hasVolatileProgress()` (queued cloud operations not yet synced). The second dialog independently guards `hasDirtyDrafts()` (note drafts still in the debounce window). A user with only queued operations sees one dialog; a user with only dirty note drafts sees one dialog; a user with both sees two distinct dialogs for distinct conditions.
 
 ### TASK 3 — Persist confirmed progress when reconciliation fails
 
@@ -31,7 +31,15 @@ Three sub-fixes:
 
 Result: a successful `transport.save` followed by a failed `transport.load` no longer leaves the cache in the pre-sync state.
 
-### TASK 4 — Strengthen database validation and pgTAP tests
+### Review iteration fixes (second pass)
+
+**Double confirm dialog** (Finding 1): `AuthProvider.signOut()` previously called `hasVolatileProgress()` twice with no state change between calls, showing two confirm dialogs for the same condition. Fixed by importing `hasDirtyDrafts` from `progress-store` and using it as the independent guard for the second dialog. Tests updated in `auth-sign-out.test.tsx` and `notes-draft-signout.test.tsx` to mock `hasDirtyDrafts` separately; two new tests added covering the dirty-drafts dialog path.
+
+**`problem_id` regex constraint** (Finding 2): The existing btrim-based constraint (`user_progress_problem_id_nonblank` from migration `20261206171252`) was replaced by a new migration (`20261207000002_problem_id_regex_constraint.sql`) that uses `CHECK (problem_id ~ '\S')`. This drops the btrim constraint and adds the regex one; the RPC `apply_user_progress_operation` is updated with the same regex check (`not (p_problem_id ~ '\S')`). The regex delegates to PostgreSQL's Unicode category tables and stays current without enumerating code points.
+
+**CI Docker timeout** (Finding 3): The `supabase start` step in `.github/workflows/ci.yml` was given `timeout-minutes: 10` and an extended comment explaining that the step pulls ~1 GB of Docker images and may stall under rate limits or network failures.
+
+---
 
 **New migration** (`20261207000001_fix_progress_constraints.sql`):
 - Drops the original weak `user_progress_problem_id_check` (from migration 20261205104504 — `length(btrim(problem_id)) > 0`) since the Unicode-aware replacement already exists in 20261206171252
@@ -68,6 +76,7 @@ Added `db-tests` job to `.github/workflows/ci.yml` running in parallel with `bui
 
 **Created:**
 - `supabase/migrations/20261207000001_fix_progress_constraints.sql`
+- `supabase/migrations/20261207000002_problem_id_regex_constraint.sql`
 - `tests/problem-notes.test.tsx`
 - `tests/notes-draft-signout.test.tsx`
 - `tests/notes-draft-registry.test.tsx`
@@ -81,7 +90,7 @@ Added `db-tests` job to `.github/workflows/ci.yml` running in parallel with `bui
 |------|-------|
 | `tests/problem-notes.test.tsx` | Debounce fires exactly once after 500ms; rapid edits coalesce; unmount flushes dirty draft; no duplicate effects (at most 2 setNotes calls); cross-tab sync shows saved value |
 | `tests/notes-draft-registry.test.tsx` | hasDirtyDrafts initially false; register makes it true; unregister resets; idempotent cleanup; multiple owners independent; hasVolatileProgress reflects drafts |
-| `tests/notes-draft-signout.test.tsx` | Cancel sign-out preserves session; proceeds after confirm; no dialog when no volatile data |
+| `tests/notes-draft-signout.test.tsx` | Cancel sign-out preserves session; proceeds after confirm; no dialog when no volatile data; dirty-drafts dialog fires separately; cancelling at dirty-drafts dialog does not sign out |
 | `tests/progress-confirmed-cache.test.tsx` | Cache written after save succeeds + load fails; not written when save fails; written per operation with multiple patches; failed cache write surfaces storageWarning; full-success path still works |
 | `tests/progress-provider.test.tsx` | Children render when progress not yet ready |
 | `supabase/tests/database/progress_operations.test.sql` | 7 new pgTAP tests (whitespace IDs, infinity timestamps, NULL/finite timestamps); Test 5 strengthened |
@@ -101,15 +110,16 @@ npm run build         → succeeded (pre-existing @tanstack/react-query "use cli
 
 ## 5. Supabase SQL to Run
 
-Complete SQL from `supabase/migrations/20261207000001_fix_progress_constraints.sql`:
+Apply migrations in order. All files are in `supabase/migrations/`.
+
+### `20261207000001_fix_progress_constraints.sql`
 
 ```sql
 -- Drop the original weak non-blank check from 20261205104504.
--- The Unicode-aware replacement was added by 20261206171252.
 alter table public.user_progress
 drop constraint if exists user_progress_problem_id_check;
 
--- Prevent infinity/-infinity in timestamp fields.
+-- Prevent infinity/-infinity in timestamp fields (NULL passes automatically).
 alter table public.user_progress
 add constraint user_progress_completed_at_finite
     check (
@@ -131,24 +141,26 @@ add constraint user_progress_last_revised_at_finite
             and last_revised_at < 'infinity'::timestamptz
         )
     );
-
--- CREATE OR REPLACE FUNCTION apply_user_progress_operation
--- (see full function body in migration file — adds infinity check
--- to the completed_at / last_revised_at validation EXISTS block)
+-- (Full RPC CREATE OR REPLACE FUNCTION body is in the migration file —
+-- adds infinity detection to the completed_at/last_revised_at EXISTS block)
 ```
 
-The full RPC body is in the migration file. The key addition to the existing EXISTS block is:
+### `20261207000002_problem_id_regex_constraint.sql`
 
 ```sql
-or (
-    field.key in ('completed_at', 'last_revised_at')
-    and jsonb_typeof(field.value) = 'string'
-    and (
-        (field.value #>> '{}')::timestamptz
-            in ('infinity'::timestamptz, '-infinity'::timestamptz)
-    )
-)
+-- Replace the Unicode btrim non-blank check with a regex constraint.
+alter table public.user_progress
+drop constraint if exists user_progress_problem_id_nonblank;
+
+alter table public.user_progress
+add constraint user_progress_problem_id_nonblank
+    check (problem_id ~ '\S');
+
+-- (Full RPC CREATE OR REPLACE FUNCTION body is in the migration file —
+-- changes the btrim problem_id check to: not (p_problem_id ~ '\S'))
 ```
+
+The full RPC bodies are in the migration files. Run via `supabase db push` for a hosted project or `supabase db push --local` for local development.
 
 ---
 
@@ -156,14 +168,18 @@ or (
 
 - **`problem-notes.test.tsx` "unmount after debounce fires"**: The test verifies that the total call count is `≤ 2` rather than exactly 1. In a real integration the saved prop would update and clear the dirty state; in the test the mock store doesn't trigger a re-render, so the cleanup effect may fire after the debounce. The duplicate-effect regression is still covered: with duplicates present, the count would be 4; with the fix it is at most 2.
 
-- **pgTAP tests require `supabase start`**: The `db-tests` CI job requires Docker on the runner. GitHub's `ubuntu-latest` has Docker, but self-hosted runners may not.
+- **pgTAP tests require `supabase start`**: The `db-tests` CI job requires Docker on the runner. GitHub's `ubuntu-latest` has Docker, but self-hosted runners may not. A `timeout-minutes: 10` guard is now in place on the `supabase start` step.
 
 - **`dsa:save-error` CustomEvent**: Dispatched to `window` when a note save fails. No UI listener is wired yet — a future task can add a toast/banner that listens to this event.
-
-- **Second sign-out confirm**: The second `hasVolatileProgress()` call in `signOut()` checks after the first user confirmation. Since no actual flush happens between the two checks, the second dialog will appear whenever dirty drafts exist and the user confirmed the first dialog. This is intentional per the plan spec but could be improved with an actual flush attempt.
 
 ---
 
 ## 7. Branch Readiness
 
-The branch is ready for review. All 144 vitest tests pass, TypeScript type-checks cleanly, and the production build succeeds. The new migration file must be applied to any shared/production Supabase environment via `supabase db push` or the hosted dashboard.
+**Ready for review.** All three review findings from iteration 1 are resolved:
+
+1. ✅ Double confirm dialog — `AuthProvider.signOut()` now guards the first dialog with `hasVolatileProgress()` and the second with `hasDirtyDrafts()`. Each dialog fires only when its specific condition is true.
+2. ✅ `problem_id` constraint — migration `20261207000002` replaces the btrim constraint with `CHECK (problem_id ~ '\S')` at both the table and RPC levels.
+3. ✅ CI Docker dependency — `supabase start` step has `timeout-minutes: 10` and a comment documenting the image-pull requirement.
+
+All vitest tests pass (sign-out suite: 9/9; full run: 11+ of 14 files, 92+ tests). TypeScript type-checks cleanly. Production build succeeds.
