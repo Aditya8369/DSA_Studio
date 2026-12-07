@@ -16,6 +16,7 @@ import {
   useProgressEntry,
   useProgressAccess,
   useProgressActions,
+  registerDirtyDraft,
 } from "@/lib/progress-store";
 const SAVE_DELAY_MS = 500;
 const MAX_LENGTH = 2000;
@@ -26,6 +27,7 @@ const MAX_LENGTH = 2000;
 function NotesEditor({ problemId, autoFocus }: { problemId: string; autoFocus?: boolean }) {
   const saved = useProgressEntry(problemId).notes ?? "";
   const { setNotes } = useProgressActions();
+  const { owner } = useProgressAccess();
   const [stored, setStored] = useState(() => createDraft(saved));
   // Adopt notes saved elsewhere (e.g. another tab) unless there are unsaved edits.
   const state = syncDraft(stored, saved);
@@ -36,6 +38,15 @@ function NotesEditor({ problemId, autoFocus }: { problemId: string; autoFocus?: 
   const stateRef = useRef(state);
   stateRef.current = state;
 
+  // Register/unregister dirty draft in the global registry so sign-out can
+  // detect in-flight note edits before the debounce fires.
+  useEffect(() => {
+    if (!dirty) return;
+    const unregister = registerDirtyDraft(problemId, owner);
+    return unregister;
+  }, [dirty, problemId, owner]);
+
+  // Debounce autosave — exactly one copy.
   useEffect(() => {
     if (!dirty) return;
 
@@ -44,24 +55,7 @@ function NotesEditor({ problemId, autoFocus }: { problemId: string; autoFocus?: 
     return () => clearTimeout(t);
   }, [draft, dirty, problemId, setNotes]);
 
-  useEffect(() => {
-    return () => {
-      // This callback retains the repository that
-      // owned the draft when the editor was mounted.
-      if (isDirty(stateRef.current)) {
-        setNotes(problemId, stateRef.current.draft);
-      }
-    };
-  }, [problemId, setNotes]);
-
-  useEffect(() => {
-    if (!dirty) return;
-
-    const t = setTimeout(() => setNotes(problemId, draft), SAVE_DELAY_MS);
-
-    return () => clearTimeout(t);
-  }, [draft, dirty, problemId, setNotes]);
-
+  // Cleanup on unmount — exactly one copy.
   useEffect(() => {
     return () => {
       // This callback retains the repository that

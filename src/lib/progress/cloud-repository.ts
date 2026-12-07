@@ -24,6 +24,7 @@ interface CloudRepositoryOptions {
   transport: ProgressTransport;
   initialProgress?: ProgressMap;
   runExclusive?: (task: () => Promise<boolean>) => Promise<boolean>;
+  onOperationConfirmed?: (confirmed: ProgressMap) => void;
 }
 
 const EMPTY_ENTRY: Readonly<ProgressEntry> = {
@@ -202,6 +203,9 @@ export function createCloudRepository(options: CloudRepositoryOptions) {
 
       // Acknowledge only the successfully processed operation.
       queue.acknowledge(operation.id);
+      if (!disposed) {
+        options.onOperationConfirmed?.(copyMap(confirmed));
+      }
       publish("syncing");
     }
     return false;

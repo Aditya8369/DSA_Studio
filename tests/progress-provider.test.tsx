@@ -429,4 +429,19 @@ describe("authenticated progress integration", () => {
 
     expect(otherAccountQueue.read()).toHaveLength(0);
   });
+
+  it("renders children when progress is not yet ready", async () => {
+    // transport.load never resolves → ready stays false
+    transport.load.mockReturnValue(new Promise<never>(() => {}));
+
+    render(<Tree id={USER_A} />);
+
+    // Children are rendered immediately
+    expect(screen.getByRole("link", { name: "Learn BFS" })).toBeTruthy();
+
+    // Edit button is disabled while not ready
+    expect((screen.getByRole("button", { name: "Edit note" }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+  });
 });

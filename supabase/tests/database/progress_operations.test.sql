@@ -6,7 +6,7 @@ with schema extensions;
 
 set local search_path = public, extensions;
 
-select plan(20);
+select plan(27);
 
 insert into auth.users (id, email)
 values
@@ -73,16 +73,17 @@ select lives_ok(
     'Independent field update succeeds'
 );
 
--- Test 5: Existing notes remain unchanged.
+-- Test 5: Existing notes remain unchanged after independent field update.
 
-select is(
+select ok(
     (
-        select notes
+        select
+            completed = true
+            and notes = 'Original note'
         from public.user_progress
         where problem_id = 'two-sum'
     ),
-    'Original note'::text,
-    'Partial updates preserve unrelated fields'
+    'Partial updates preserve unrelated fields: completed=true and notes intact'
 );
 -- Reject whitespace-only IDs at the RPC boundary.
 
@@ -335,6 +336,82 @@ select throws_ok(
     '42501',
     null::text,
     'Anonymous users cannot execute progress mutations'
+);
+
+-- Additional regression tests for whitespace IDs, infinity timestamps,
+-- NULL timestamps, and finite timestamps (Task 4D).
+
+set local role authenticated;
+
+set local "request.jwt.claim.sub" =
+    '00000000-0000-4000-8000-000000000064';
+
+-- Table rejects plain whitespace problem IDs.
+
+select throws_ok(
+    $$insert into public.user_progress(user_id, problem_id)
+      values('00000000-0000-4000-8000-000000000064', '   ')$$,
+    '23514', null::text,
+    'Table check rejects space-only problem ID'
+);
+
+-- Table rejects Unicode whitespace problem IDs.
+
+select throws_ok(
+    $$insert into public.user_progress(user_id, problem_id)
+      values('00000000-0000-4000-8000-000000000064', U&'\00A0\FEFF')$$,
+    '23514', null::text,
+    'Table check rejects Unicode whitespace problem ID'
+);
+
+-- Table rejects infinity completed_at.
+
+select throws_ok(
+    $$insert into public.user_progress(user_id, problem_id, completed_at)
+      values('00000000-0000-4000-8000-000000000064', 'inf-test',
+             'infinity'::timestamptz)$$,
+    '23514', null::text,
+    'Table check rejects infinity completed_at'
+);
+
+-- Table rejects -infinity last_revised_at.
+
+select throws_ok(
+    $$insert into public.user_progress(user_id, problem_id, last_revised_at)
+      values('00000000-0000-4000-8000-000000000064', 'inf-test2',
+             '-infinity'::timestamptz)$$,
+    '23514', null::text,
+    'Table check rejects -infinity last_revised_at'
+);
+
+-- RPC rejects infinity completed_at.
+
+select throws_ok(
+    $$select public.apply_user_progress_operation(
+          '00000000-0000-4000-8000-000000000064',
+          '30000000-0000-4000-8000-000000000001',
+          'patch', 'rpc-inf-test',
+          '{"completed_at":"infinity"}'::jsonb
+      )$$,
+    '22023', null::text,
+    'RPC rejects infinity completed_at'
+);
+
+-- NULL timestamps must be accepted.
+
+select lives_ok(
+    $$insert into public.user_progress(user_id, problem_id, completed_at, last_revised_at)
+      values('00000000-0000-4000-8000-000000000064', 'null-ts-test', null, null)$$,
+    'NULL timestamps are accepted'
+);
+
+-- Finite timestamps must be accepted.
+
+select lives_ok(
+    $$insert into public.user_progress(user_id, problem_id, completed_at)
+      values('00000000-0000-4000-8000-000000000064', 'finite-ts-test',
+             '2024-01-01T00:00:00Z')$$,
+    'Finite timestamps are accepted'
 );
 
 reset role;

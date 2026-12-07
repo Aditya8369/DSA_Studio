@@ -122,6 +122,15 @@ export function createBrowserProgressRepository(options: BrowserRepositoryOption
     transport,
     initialProgress: initial?.progress,
     runExclusive,
+    onOperationConfirmed: (confirmedProgress) => {
+      if (!cache) return;
+      try {
+        cache.write(confirmedProgress);
+        cacheWarning = null;
+      } catch {
+        cacheWarning = "Cloud progress is saved, but the offline cache could not be updated.";
+      }
+    },
   });
 
   function getStorageWarning(): string | null {

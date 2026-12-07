@@ -120,6 +120,18 @@ export function AuthProvider({ children, initialUser }: AuthProviderProps) {
       }
     }
 
+    // After the first confirmation, check for any pending note drafts
+    // that have not yet been saved to the account.
+    if (hasVolatileProgress()) {
+      const confirmedLoss = window.confirm(
+        "Some notes may not have been saved to your account. They will be lost on sign-out. Continue?",
+      );
+
+      if (!confirmedLoss) {
+        return "cancelled";
+      }
+    }
+
     try {
       const supabase = getSupabaseBrowserClient();
 

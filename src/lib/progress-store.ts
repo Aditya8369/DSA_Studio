@@ -88,12 +88,53 @@ export function attachCloudProgress(repository: BrowserProgressRepository): () =
   };
 }
 
+// ==========================================
+// DIRTY DRAFT REGISTRY
+// ==========================================
+
+/** Map of owner → Set<problemId> for in-flight note drafts. */
+const dirtyDraftRegistry = new Map<string, Set<string>>();
+
+/**
+ * Register that problemId has an unsaved draft.
+ * Returns an unregister function.
+ */
+export function registerDirtyDraft(problemId: string, owner: string): () => void {
+  let ids = dirtyDraftRegistry.get(owner);
+  if (!ids) {
+    ids = new Set();
+    dirtyDraftRegistry.set(owner, ids);
+  }
+  ids.add(problemId);
+
+  let removed = false;
+  return () => {
+    if (removed) return;
+    removed = true;
+    const set = dirtyDraftRegistry.get(owner);
+    if (set) {
+      set.delete(problemId);
+      if (set.size === 0) {
+        dirtyDraftRegistry.delete(owner);
+      }
+    }
+  };
+}
+
+/** True when any registered draft is dirty. */
+export function hasDirtyDrafts(): boolean {
+  for (const ids of dirtyDraftRegistry.values()) {
+    if (ids.size > 0) return true;
+  }
+  return false;
+}
+
 /**
  * Used before sign-out to prevent accidental loss
  * of progress that exists only in memory.
  */
 export function hasVolatileProgress(): boolean {
-  return cloudRepository()?.hasVolatileData() ?? false;
+  return (cloudRepository()?.hasVolatileData() ?? false) || hasDirtyDrafts();
 }
 
 /**
@@ -496,7 +537,17 @@ export function useProgressActions() {
         if (!ready) return;
 
         if (repository) {
-          repository.saveNoteDraft(id, notes);
+          const saved = repository.saveNoteDraft(id, notes);
+          if (!saved) {
+            window.dispatchEvent(
+              new CustomEvent("dsa:save-error", {
+                detail: {
+                  message:
+                    "Note could not be saved. Your draft is preserved — sync will retry automatically.",
+                },
+              }),
+            );
+          }
           return;
         }
 
