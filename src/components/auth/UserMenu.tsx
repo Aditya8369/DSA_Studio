@@ -30,7 +30,12 @@ export function UserMenu() {
     setError(null);
 
     try {
-      await signOut();
+      const result = await signOut();
+
+      if (result === "cancelled") {
+        setSigningOut(false);
+        return;
+      }
     } catch {
       setError("Sign-out failed. Please try again.");
       setSigningOut(false);

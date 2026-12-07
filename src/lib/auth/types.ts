@@ -16,5 +16,5 @@ export interface AuthContextType {
   isLoading: boolean;
 
   signInWithGitHub: (next?: string) => Promise<void>;
-  signOut: () => Promise<void>;
+  signOut: () => Promise<void | "cancelled">;
 }

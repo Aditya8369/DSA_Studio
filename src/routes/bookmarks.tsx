@@ -4,7 +4,7 @@ import { ProblemTable, type ProblemTableRow } from "@/components/ProblemTable";
 import { EmptyState } from "@/components/EmptyState";
 import { Button } from "@/components/ui/button";
 import { ALL_PLACEMENTS, PROBLEM_MAP } from "@/data/problems";
-import { useProgress } from "@/lib/progress-store";
+import { useProgress, useProgressAccess } from "@/lib/progress-store";
 import { useGlobalSearch } from "@/lib/search-context";
 
 export const Route = createFileRoute("/bookmarks")({
@@ -21,6 +21,7 @@ export const Route = createFileRoute("/bookmarks")({
 
 function BookmarksPage() {
   const progress = useProgress();
+  const { ready } = useProgressAccess();
   const { query, setQuery } = useGlobalSearch();
   const q = query.trim().toLowerCase();
 
@@ -43,7 +44,15 @@ function BookmarksPage() {
   }
 
   const totalBookmarkedCount = seenBookmarked.size;
-
+  if (!ready) {
+    return (
+      <AppShell title="Bookmarks">
+        <p className="p-4 text-sm text-muted-foreground">
+          Your bookmarks are temporarily unavailable. Please retry progress synchronization.
+        </p>
+      </AppShell>
+    );
+  }
   return (
     <AppShell title="Bookmarks">
       <div className="mb-[clamp(0.75rem,2vh,1.5rem)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-border/60 bg-card px-4 sm:px-5 py-[clamp(0.75rem,2vh,1.25rem)] shadow-sm backdrop-blur-md card-glass-line hover-lift-glow">
