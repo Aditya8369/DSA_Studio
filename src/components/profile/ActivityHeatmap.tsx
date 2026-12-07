@@ -55,7 +55,7 @@ export function ActivityHeatmap({ progress }: { progress: ProgressMap }) {
     <div className="space-y-3">
       <p className="text-sm text-muted-foreground">
         <span className="font-semibold text-foreground">{total}</span> problems solved in the last
-        year.
+        52 weeks.
       </p>
 
       <div className="overflow-x-auto pb-1">
