@@ -1,6 +1,7 @@
 export interface GraphInput {
   start: string;
   edges: Array<[string, string]>;
+  treeSlots?: (string | null)[];
 }
 
 export interface GraphStep {
@@ -15,6 +16,7 @@ export interface GraphStep {
 
 export interface SortingInput {
   values: number[];
+  target?: number;
 }
 
 export interface SortingStep {
@@ -22,6 +24,8 @@ export interface SortingStep {
   comparing: [number, number] | null;
   swapped: boolean;
   sortedIndices: number[];
+  search?: { left: number; right: number; mid: number | null; target: number; found: boolean };
+  monotonic?: { current: number | null; stack: number[]; next: Array<number | null> };
   message: string;
 }
 
@@ -77,7 +81,7 @@ export type GraphVisualizationDefinition = VisualizationBase & {
 };
 
 export type SortingVisualizationDefinition = VisualizationBase & {
-  kind: "sorting";
+  kind: "sorting" | "search" | "stack";
   defaultInput: SortingInput;
   parseInput: (raw: string) => ParseResult<SortingInput>;
   generateSteps: (input: SortingInput) => SortingStep[];

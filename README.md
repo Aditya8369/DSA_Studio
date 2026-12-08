@@ -168,7 +168,9 @@ When preparing for technical interviews or competitive programming, learners oft
 
 - **Study Sessions**: Build a short practice queue by topic and difficulty, mix in flagged problems, and resume the session in the same tab after navigating or refreshing.
 - **Notes Library**: Search your existing problem notes and edit them from one place.
-- **Interactive algorithm visualizations**: Explore BFS, DFS, Bubble Sort, Selection Sort, and Insertion Sort from the Visualizations sidebar. Scrub the timeline or try your own inputs.
+- **Interactive algorithm visualizations**: Step through graph and tree traversals, sorting, binary search, and a monotonic stack in 2D or 3D. Rotate and tilt the 3D camera, scrub the timeline, or try your own inputs.
+- **Custom sheets**: Sign in to save and order problem lists. Publish a separate snapshot through an unlisted link and revoke the link from My Sheets.
+- **Pricing sandbox**: Try simulated checkouts or the 5- and 10-invite referral paths with sample links. Demo actions leave real account access unchanged.
 - **Structured 23-Topic Progression**: Progressive roadmap starting from elementary mathematics and two-pointer basics up to complex graph theory, dynamic programming, and range query trees.
 - **Multi-Platform Integration**: Direct links to vetted problems on LeetCode and GeeksforGeeks, plus CSES and AtCoder challenge suites.
 - **Revision Queue & Bookmarks**: Flag problems you want to revisit and work through them from a dedicated revision list. Maintain a custom list of bookmarked questions for quick reference before interview rounds.

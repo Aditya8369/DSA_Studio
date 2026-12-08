@@ -84,7 +84,8 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  loader: async () => {
+  loader: async ({ location }) => {
+    if (location.pathname.startsWith("/s/")) return { user: null };
     try {
       const user = await getCurrentUser();
 
@@ -164,6 +165,10 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
   const { user } = Route.useLoaderData();
+  const isSharedSheet = useRouterState({
+    select: (state) => state.location.pathname.startsWith("/s/"),
+  });
+  if (isSharedSheet) return <Outlet />;
 
   return (
     <QueryClientProvider client={queryClient}>

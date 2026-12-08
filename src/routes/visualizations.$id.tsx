@@ -87,7 +87,7 @@ function VisualizationLearningPage() {
                 All visualizations
               </Link>
               <Badge variant="outline" className="text-xs uppercase tracking-wider">
-                {visualization.kind === "graph" ? "Graph Algorithm" : "Sorting Algorithm"}
+                {topic?.name ?? visualization.algorithm}
               </Badge>
               <Badge variant="secondary" className="text-xs font-semibold">
                 {visualization.algorithm}

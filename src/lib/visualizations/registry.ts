@@ -13,6 +13,7 @@ import {
   generateSelectionSortSteps,
   parseSortingInput,
 } from "./sorting.ts";
+import { EXTRA_VISUALIZATIONS } from "./extra.ts";
 import type { VisualizationDefinition } from "./types";
 
 export const VISUALIZATIONS: VisualizationDefinition[] = [
@@ -383,6 +384,7 @@ export const VISUALIZATIONS: VisualizationDefinition[] = [
       ],
     },
   },
+  ...EXTRA_VISUALIZATIONS,
 ];
 
 const VISUALIZATION_MAP = new Map(VISUALIZATIONS.map((v) => [v.id, v]));
@@ -397,6 +399,12 @@ const VISUALIZATION_BY_PROBLEM = new Map([
   ["gfg-bubble-sort", "bubble-sort"],
   ["gfg-selection-sort", "selection-sort"],
   ["gfg-insertion-sort", "insertion-sort"],
+  ["binary-search", "binary-search"],
+  ["next-greater-element-i", "next-greater"],
+  ["gfg-next-greater-element", "next-greater"],
+  ["binary-tree-preorder-traversal", "tree-preorder"],
+  ["binary-tree-inorder-traversal", "tree-inorder"],
+  ["binary-tree-postorder-traversal", "tree-postorder"],
 ]);
 
 export function getVisualizationForProblem(problemId: string): VisualizationDefinition | undefined {

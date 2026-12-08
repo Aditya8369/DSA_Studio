@@ -1,6 +1,15 @@
 import { useRef, useState } from "react";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { Pencil } from "lucide-react";
+import { Link, createFileRoute, useHydrated, useRouter } from "@tanstack/react-router";
+import {
+  ArrowRight,
+  BookOpen,
+  CalendarDays,
+  CheckCircle2,
+  Flame,
+  Folders,
+  Pencil,
+  Trophy,
+} from "lucide-react";
 
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -15,8 +24,10 @@ import {
 import { ActivityHeatmap } from "@/components/profile/ActivityHeatmap";
 import { getPrivateUser } from "@/lib/auth/auth.functions";
 import { getProfile, updateProfile } from "@/lib/auth/profile.functions";
-import { useProgress } from "@/lib/progress-store";
-import { CheckCircle2, Flame, Trophy, CalendarDays } from "lucide-react";
+import { useProgress, useProgressAccess } from "@/lib/progress-store";
+import { ProgressBar } from "@/components/ProgressBar";
+import { DifficultyBadge } from "@/components/DifficultyBadge";
+import { ALL_PLACEMENTS, getProblem, TOPICS, UNIQUE_PROBLEM_IDS } from "@/data/problems";
 import { getActivityStats } from "@/lib/profile-stats";
 
 export const Route = createFileRoute("/_authenticated/profile")({
@@ -32,12 +43,35 @@ export const Route = createFileRoute("/_authenticated/profile")({
   component: ProfilePage,
 });
 
+const topicIds = new Map<string, Set<string>>();
+for (const placement of ALL_PLACEMENTS) {
+  const ids = topicIds.get(placement.topicSlug) ?? new Set<string>();
+  ids.add(placement.problemId);
+  topicIds.set(placement.topicSlug, ids);
+}
+
 function ProfilePage() {
   const { user, profile } = Route.useLoaderData();
   const router = useRouter();
 
   const progress = useProgress();
-  const solvedCount = Object.values(progress).filter((entry) => entry.completed).length;
+  const hydrated = useHydrated();
+  const { ready } = useProgressAccess();
+  const showProgress = hydrated && ready;
+  const solvedIds = UNIQUE_PROBLEM_IDS.filter((id) => progress[id]?.completed);
+  const solvedCount = solvedIds.length;
+  const recent = solvedIds
+    .filter((id) => progress[id].completedAt)
+    .sort((a, b) => String(progress[b].completedAt).localeCompare(String(progress[a].completedAt)))
+    .slice(0, 5);
+  const topicProgress = TOPICS.flatMap(({ slug, name }) => {
+    const ids = topicIds.get(slug);
+    if (!ids?.size) return [];
+    const solved = [...ids].filter((id) => progress[id]?.completed).length;
+    return solved ? [{ slug, name, solved, total: ids.size }] : [];
+  })
+    .sort((a, b) => b.solved - a.solved)
+    .slice(0, 5);
 
   const stats = getActivityStats(progress);
   const statCards = [
@@ -65,7 +99,8 @@ function ProfilePage() {
   const editSessionRef = useRef(0);
 
   const joinDate = profile?.createdAt
-    ? new Date(profile.createdAt).toLocaleDateString(undefined, {
+    ? new Date(profile.createdAt).toLocaleDateString("en", {
+        timeZone: "UTC",
         year: "numeric",
         month: "long",
         day: "numeric",
@@ -104,11 +139,11 @@ function ProfilePage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 p-4 md:p-6">
-      <section className="rounded-2xl border border-border bg-card p-6">
+    <div className="mx-auto w-full max-w-6xl space-y-5 pb-8">
+      <section className="rounded-2xl border border-primary/20 bg-linear-to-br from-primary/10 via-card to-card p-5 sm:p-7">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-center gap-4">
-            <Avatar className="size-16">
+            <Avatar className="size-16 ring-2 ring-primary/25 sm:size-20">
               <AvatarImage src={user.avatarUrl ?? undefined} alt={name} />
               <AvatarFallback>{name.charAt(0).toUpperCase()}</AvatarFallback>
             </Avatar>
@@ -126,24 +161,120 @@ function ProfilePage() {
           </Button>
         </div>
 
-        {profile?.bio && <p className="mt-4 text-sm">{profile.bio}</p>}
+        {profile?.bio && (
+          <p className="mt-4 max-w-2xl text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">
+            {profile.bio}
+          </p>
+        )}
+        <div className="mt-5 flex flex-wrap gap-2">
+          <Button asChild size="sm">
+            <Link to="/study">
+              <BookOpen /> Study session
+            </Link>
+          </Button>
+          <Button asChild size="sm" variant="outline">
+            <Link to="/sheets">
+              <Folders /> My sheets
+            </Link>
+          </Button>
+        </div>
       </section>
 
-      <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {statCards.map(({ label, value, icon: Icon }) => (
-          <div key={label} className="rounded-2xl border border-border bg-card p-5">
-            <Icon className="mb-3 size-5 text-primary" />
-            <p className="text-2xl font-bold">{value}</p>
-            <p className="text-xs text-muted-foreground">{label}</p>
+      {showProgress ? (
+        <>
+          <section aria-label="Learning stats" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {statCards.map(({ label, value, icon: Icon }) => (
+              <div key={label} className="rounded-2xl border border-border bg-card p-5">
+                <Icon className="mb-3 size-5 text-primary" />
+                <p className="text-2xl font-bold">{value}</p>
+                <p className="text-xs text-muted-foreground">{label}</p>
+              </div>
+            ))}
+          </section>
+
+          <section className="rounded-2xl border border-border bg-card p-6">
+            <h2 className="mb-4 font-semibold">Activity</h2>
+            <ActivityHeatmap progress={progress} />
+          </section>
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            <section className="rounded-xl border border-border bg-card p-5">
+              <h2 className="font-semibold">Most practiced topics</h2>
+              {topicProgress.length === 0 ? (
+                <p className="mt-2 text-sm text-muted-foreground">
+                  Solved problems will appear by topic here.
+                </p>
+              ) : (
+                <ul className="mt-4 space-y-3">
+                  {topicProgress.map(({ slug, name, solved, total }) => (
+                    <li key={slug}>
+                      <div className="mb-1.5 flex justify-between gap-2 text-sm">
+                        <Link
+                          className="font-medium hover:text-primary"
+                          to="/topics/$slug"
+                          params={{ slug }}
+                        >
+                          {name}
+                        </Link>
+                        <span className="shrink-0 text-xs text-muted-foreground">
+                          {solved} / {total}
+                        </span>
+                      </div>
+                      <ProgressBar label={`${name} solved`} value={(solved / total) * 100} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+            <section className="rounded-xl border border-border bg-card p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-semibold">Recently solved</h2>
+                <Link
+                  to="/progress"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                >
+                  All progress <ArrowRight className="size-3" />
+                </Link>
+              </div>
+              {recent.length === 0 ? (
+                <p className="mt-2 text-sm text-muted-foreground">
+                  Your latest solves will appear here.
+                </p>
+              ) : (
+                <ul className="mt-2 divide-y">
+                  {recent.map((id) => {
+                    const problem = getProblem(id);
+                    if (!problem) return null;
+                    return (
+                      <li
+                        key={id}
+                        className="flex items-center justify-between gap-2 py-2.5 text-sm"
+                      >
+                        <a
+                          href={problem.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="min-w-0 font-medium [overflow-wrap:anywhere] hover:text-primary"
+                        >
+                          {problem.title}
+                        </a>
+                        <DifficultyBadge difficulty={problem.difficulty} />
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
           </div>
-        ))}
-      </section>
-
-      <section className="rounded-2xl border border-border bg-card p-6">
-        <h2 className="mb-4 font-semibold">Activity</h2>
-        <ActivityHeatmap progress={progress} />
-      </section>
-
+        </>
+      ) : (
+        <p
+          role="status"
+          className="rounded-xl border border-border bg-card p-5 text-sm text-muted-foreground"
+        >
+          Waiting for your learning progress.
+        </p>
+      )}
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent>
           <DialogHeader>

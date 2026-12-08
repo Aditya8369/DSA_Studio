@@ -6,6 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useStepPlayer } from "@/hooks/use-step-player";
 import { GraphVisualization } from "./GraphVisualization";
 import { SortingVisualization } from "./SortingVisualization";
+import { SpatialVisualization } from "./SpatialVisualization";
 import { VisualizationControls } from "./VisualizationControls";
 import type {
   GraphInput,
@@ -33,6 +34,7 @@ function VisualizationPlayer({
   const [raw, setRaw] = useState(definition.defaultValueText);
   const [error, setError] = useState<string | null>(null);
   const [speed, setSpeed] = useState(1);
+  const [view, setView] = useState<"2D" | "3D">("2D");
   const [customOpen, setCustomOpen] = useState(false);
   const inputId = useId();
 
@@ -67,11 +69,41 @@ function VisualizationPlayer({
 
   return (
     <div className={`space-y-3.5 ${className}`}>
-      {/* Visual Canvas Area */}
+      <div role="group" aria-label="Visualization view" className="flex justify-end gap-1">
+        {(["2D", "3D"] as const).map((mode) => (
+          <Button
+            key={mode}
+            type="button"
+            size="sm"
+            variant={mode === view ? "secondary" : "ghost"}
+            aria-pressed={mode === view}
+            onClick={() => setView(mode)}
+          >
+            {mode}
+          </Button>
+        ))}
+      </div>
       {definition.kind === "graph" && step ? (
-        <GraphVisualization input={input as GraphInput} step={step as GraphStep} />
+        <GraphVisualization
+          input={input as GraphInput}
+          step={step as GraphStep}
+          spatial={
+            view === "3D" && (
+              <SpatialVisualization
+                scene={{ kind: "graph", input: input as GraphInput, step: step as GraphStep }}
+              />
+            )
+          }
+        />
       ) : step ? (
-        <SortingVisualization step={step as SortingStep} />
+        <SortingVisualization
+          step={step as SortingStep}
+          spatial={
+            view === "3D" && (
+              <SpatialVisualization scene={{ kind: "array", step: step as SortingStep }} />
+            )
+          }
+        />
       ) : null}
 
       {/* Step Explanation Status Banner */}

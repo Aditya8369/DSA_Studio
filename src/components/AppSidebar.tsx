@@ -3,6 +3,8 @@ import {
   LayoutDashboard,
   BookOpenCheck,
   ClipboardList,
+  Folders,
+  Tags,
   StickyNote,
   RotateCcw,
   Bookmark,
@@ -200,6 +202,22 @@ export function AppSidebar() {
                   <Link to="/visualizations">
                     <GitBranch />
                     <span>Visualizations</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild isActive={isActive("/sheets")} tooltip="My Sheets">
+                  <Link to="/sheets">
+                    <Folders />
+                    <span>My Sheets</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild isActive={isActive("/pricing")} tooltip="Pricing">
+                  <Link to="/pricing">
+                    <Tags />
+                    <span>Pricing</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>

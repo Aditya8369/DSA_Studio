@@ -1,5 +1,5 @@
 ﻿import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, BarChart3, Network } from "lucide-react";
+import { ArrowRight, BarChart3, Layers, Network, Search, TreePine } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { VISUALIZATIONS } from "@/lib/visualizations/registry";
 
@@ -7,15 +7,21 @@ export const Route = createFileRoute("/visualizations/")({
   head: () => ({
     meta: [
       { title: "Visualizations — DSA Studio" },
-      { name: "description", content: "Explore sorting and graph algorithms step by step." },
+      {
+        name: "description",
+        content: "Explore graph, tree, search, stack, and sorting algorithms in 2D and 3D.",
+      },
     ],
   }),
   component: VisualizationsPage,
 });
 
 const groups = [
-  { kind: "graph", title: "Graph traversal", icon: Network },
-  { kind: "sorting", title: "Sorting", icon: BarChart3 },
+  { topic: "graphs", title: "Graph traversal", icon: Network },
+  { topic: "trees", title: "Trees", icon: TreePine },
+  { topic: "sorting", title: "Sorting", icon: BarChart3 },
+  { topic: "binary-search", title: "Binary search", icon: Search },
+  { topic: "stack-queue", title: "Stacks", icon: Layers },
 ] as const;
 
 function VisualizationsPage() {
@@ -27,18 +33,18 @@ function VisualizationsPage() {
             Algorithm visualizations
           </h1>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-            Step through an algorithm, change its input, and see how each decision changes the
-            result.
+            Play each trace in 2D or rotate and tilt the 3D view. Try your own input to see how the
+            algorithm responds.
           </p>
         </header>
-        {groups.map(({ kind, title, icon: Icon }) => (
-          <section key={kind} aria-labelledby={kind} className="space-y-3">
-            <h2 id={kind} className="flex items-center gap-2 text-lg font-semibold">
+        {groups.map(({ topic, title, icon: Icon }) => (
+          <section key={topic} aria-labelledby={topic} className="space-y-3">
+            <h2 id={topic} className="flex items-center gap-2 text-lg font-semibold">
               <Icon className="size-5 text-primary" aria-hidden="true" />
               {title}
             </h2>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {VISUALIZATIONS.filter((item) => item.kind === kind).map((item) => (
+              {VISUALIZATIONS.filter((item) => item.topicSlug === topic).map((item) => (
                 <Link
                   key={item.id}
                   to="/visualizations/$id"

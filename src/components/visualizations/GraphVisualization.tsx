@@ -1,14 +1,23 @@
 import { graphNodes } from "@/lib/visualizations/graph";
+import { treeLevel } from "@/lib/visualizations/tree";
 import type { GraphInput, GraphStep } from "@/lib/visualizations/types";
 
 const WIDTH = 400;
 const HEIGHT = 320;
 const ORBIT_RADIUS = Math.min(WIDTH, HEIGHT) / 2 - 28;
 
-function nodePositions(nodes: string[]) {
+function nodePositions(nodes: string[], treeSlots?: GraphInput["treeSlots"]) {
   const centerX = WIDTH / 2;
   const centerY = HEIGHT / 2;
   const positions = new Map<string, { x: number; y: number }>();
+  if (treeSlots) {
+    treeSlots.forEach((node, index) => {
+      if (!node) return;
+      const { level, fraction } = treeLevel(index);
+      positions.set(node, { x: WIDTH * fraction, y: 42 + level * 74 });
+    });
+    return positions;
+  }
   nodes.forEach((node, i) => {
     const angle = (2 * Math.PI * i) / nodes.length - Math.PI / 2;
     positions.set(node, {
@@ -19,9 +28,17 @@ function nodePositions(nodes: string[]) {
   return positions;
 }
 
-export function GraphVisualization({ input, step }: { input: GraphInput; step: GraphStep }) {
+export function GraphVisualization({
+  input,
+  step,
+  spatial,
+}: {
+  input: GraphInput;
+  step: GraphStep;
+  spatial?: React.ReactNode;
+}) {
   const nodes = graphNodes(input);
-  const positions = nodePositions(nodes);
+  const positions = nodePositions(nodes, input.treeSlots);
   const nodeRadius = Math.min(
     18,
     Math.floor(ORBIT_RADIUS * Math.sin(Math.PI / Math.max(2, nodes.length))) - 2,
@@ -33,83 +50,87 @@ export function GraphVisualization({ input, step }: { input: GraphInput; step: G
 
   return (
     <div className="space-y-3">
-      <div className="overflow-hidden rounded-lg border border-border/70 bg-surface">
-        <svg
-          viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-          className="h-auto w-full max-h-[46vh]"
-          role="img"
-          aria-label={`Graph traversal from ${input.start}. ${step.message}`}
-        >
-          {input.edges.map(([a, b], i) => {
-            const from = positions.get(a);
-            const to = positions.get(b);
-            if (!from || !to) return null;
-            const isActive =
-              !!activeEdge &&
-              ((activeEdge[0] === a && activeEdge[1] === b) ||
-                (activeEdge[0] === b && activeEdge[1] === a));
-            return (
-              <line
-                key={`${a}-${b}-${i}`}
-                x1={from.x}
-                y1={from.y}
-                x2={to.x}
-                y2={to.y}
-                className={isActive ? "stroke-primary" : "stroke-border"}
-                strokeWidth={isActive ? 3 : 1.5}
-              />
-            );
-          })}
-          {nodes.map((node) => {
-            const pos = positions.get(node);
-            if (!pos) return null;
-            const isCurrent = step.current === node;
-            const isVisited = visited.has(node);
-            const isFrontier = frontier.has(node);
-            const fill = isCurrent
-              ? "fill-warning"
-              : isVisited
-                ? "fill-primary"
-                : isFrontier
-                  ? "fill-primary-soft"
-                  : "fill-surface";
-            const stroke = isFrontier ? "stroke-primary" : "stroke-border";
-            const textColor = isCurrent
-              ? "fill-slate-900 font-bold"
-              : isVisited
-                ? "fill-primary-foreground font-semibold"
-                : "fill-foreground font-semibold";
-            return (
-              <g key={node}>
-                <title>{node}</title>
-                <circle
-                  cx={pos.x}
-                  cy={pos.y}
-                  r={nodeRadius}
-                  className={`${fill} ${stroke}`}
-                  strokeWidth={isFrontier ? 2.5 : 1.5}
+      {spatial || (
+        <div className="overflow-hidden rounded-lg border border-border/70 bg-surface">
+          <svg
+            viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+            className="h-auto w-full max-h-[46vh]"
+            role="img"
+            aria-label={`Graph traversal from ${input.start}. ${step.message}`}
+          >
+            {input.edges.map(([a, b], i) => {
+              const from = positions.get(a);
+              const to = positions.get(b);
+              if (!from || !to) return null;
+              const isActive =
+                !!activeEdge &&
+                ((activeEdge[0] === a && activeEdge[1] === b) ||
+                  (activeEdge[0] === b && activeEdge[1] === a));
+              return (
+                <line
+                  key={`${a}-${b}-${i}`}
+                  x1={from.x}
+                  y1={from.y}
+                  x2={to.x}
+                  y2={to.y}
+                  className={isActive ? "stroke-primary" : "stroke-border"}
+                  strokeWidth={isActive ? 3 : 1.5}
                 />
-                <text
-                  x={pos.x}
-                  y={pos.y}
-                  textAnchor="middle"
-                  dominantBaseline="central"
-                  className={`text-xs ${textColor}`}
-                >
-                  {node.length <= labelLimit ? node : `${node.slice(0, labelLimit - 1)}…`}
-                </text>
-              </g>
-            );
-          })}
-        </svg>
-      </div>
+              );
+            })}
+            {nodes.map((node) => {
+              const pos = positions.get(node);
+              if (!pos) return null;
+              const isCurrent = step.current === node;
+              const isVisited = visited.has(node);
+              const isFrontier = frontier.has(node);
+              const fill = isCurrent
+                ? "fill-warning"
+                : isVisited
+                  ? "fill-primary"
+                  : isFrontier
+                    ? "fill-primary-soft"
+                    : "fill-surface";
+              const stroke = isFrontier ? "stroke-primary" : "stroke-border";
+              const textColor = isCurrent
+                ? "fill-slate-900 font-bold"
+                : isVisited
+                  ? "fill-primary-foreground font-semibold"
+                  : "fill-foreground font-semibold";
+              return (
+                <g key={node}>
+                  <title>{node}</title>
+                  <circle
+                    cx={pos.x}
+                    cy={pos.y}
+                    r={nodeRadius}
+                    className={`${fill} ${stroke}`}
+                    strokeWidth={isFrontier ? 2.5 : 1.5}
+                  />
+                  <text
+                    x={pos.x}
+                    y={pos.y}
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                    className={`text-xs ${textColor}`}
+                  >
+                    {node.length <= labelLimit ? node : `${node.slice(0, labelLimit - 1)}…`}
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+      )}
 
-      <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-        <LegendItem className="bg-primary" label="Visited" />
-        <LegendItem className="bg-warning" label="Current" />
-        <LegendItem className="bg-primary-soft border border-primary" label="In frontier" />
-        <LegendItem className="bg-surface border border-border" label="Unvisited" />
-      </div>
+      {!spatial && (
+        <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+          <LegendItem className="bg-primary" label="Visited" />
+          <LegendItem className="bg-warning" label="Current" />
+          <LegendItem className="bg-primary-soft border border-primary" label="In frontier" />
+          <LegendItem className="bg-surface border border-border" label="Unvisited" />
+        </div>
+      )}
 
       <div className="grid gap-2 sm:grid-cols-2">
         <StatePanel title="Traversal order">
