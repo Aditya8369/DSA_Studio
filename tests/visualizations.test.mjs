@@ -17,6 +17,7 @@ const {
   parseSortingInput,
   generateBubbleSortSteps,
   generateSelectionSortSteps,
+  generateInsertionSortSteps,
 } = await import("../src/lib/visualizations/sorting.ts");
 const {
   VISUALIZATIONS,
@@ -98,6 +99,41 @@ test("Selection sort step sequence starts unsorted and ends sorted", () => {
   assert.ok(steps.some((s) => s.comparing !== null));
 });
 
+test("Insertion sort preserves input and traces duplicates, zero and negative values", () => {
+  const input = { values: [3, -2, 0, -2, 1] };
+  const steps = generateInsertionSortSteps(input);
+  assert.deepEqual(input.values, [3, -2, 0, -2, 1]);
+  assert.deepEqual(steps[0].array, input.values);
+  assert.deepEqual(steps.at(-1).array, [-2, -2, 0, 1, 3]);
+  assert.deepEqual(steps.at(-1).sortedIndices, [0, 1, 2, 3, 4]);
+  assert.equal(
+    generateInsertionSortSteps({ values: [1, 1, 2] }).some((step) => step.swapped),
+    false,
+  );
+});
+
+test("BFS discovers nodes individually and DFS reports skipped duplicate stack entries", () => {
+  const input = {
+    start: "A",
+    edges: [
+      ["A", "B"],
+      ["A", "C"],
+      ["B", "C"],
+      ["X", "Y"],
+    ],
+  };
+  const bfs = generateBfsSteps(input);
+  const discoveries = bfs.filter((step) => step.activeEdge);
+  assert.deepEqual(
+    discoveries.map((step) => step.frontier),
+    [["B"], ["B", "C"]],
+  );
+  assert.deepEqual(bfs.at(-1).order, ["A", "B", "C"]);
+  const dfs = generateDfsSteps(input);
+  assert.deepEqual(dfs.at(-1).order, ["A", "B", "C"]);
+  assert.deepEqual(dfs.at(-1).frontier, []);
+});
+
 test("Sorting steps never mutate earlier snapshots", () => {
   const steps = generateBubbleSortSteps({ values: [3, 2, 1] });
   const snapshots = steps.map((s) => [...s.array]);
@@ -147,7 +183,7 @@ test("Registry exposes unique identifiers and topic mappings", () => {
   assert.equal(getVisualization("unknown"), undefined);
 
   assert.equal(getVisualizationsForTopic("graphs").length, 2);
-  assert.equal(getVisualizationsForTopic("sorting").length, 2);
+  assert.equal(getVisualizationsForTopic("sorting").length, 3);
   assert.equal(getVisualizationsForTopic("trees").length, 0);
 });
 
@@ -165,6 +201,10 @@ test("Revision resolves registered problem IDs and leaves other problems unsuppo
   assert.equal(
     getVisualizationForProblem("gfg-selection-sort"),
     getVisualization("selection-sort"),
+  );
+  assert.equal(
+    getVisualizationForProblem("gfg-insertion-sort"),
+    getVisualization("insertion-sort"),
   );
   assert.equal(getVisualizationForProblem("sort-an-array"), undefined);
 });

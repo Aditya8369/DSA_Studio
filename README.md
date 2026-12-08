@@ -166,6 +166,9 @@ When preparing for technical interviews or competitive programming, learners oft
 
 ## ✨ Core Features
 
+- **Study Sessions**: Build a short practice queue by topic and difficulty, mix in flagged problems, and resume the session in the same tab after navigating or refreshing.
+- **Notes Library**: Search your existing problem notes and edit them from one place.
+- **Interactive algorithm visualizations**: Explore BFS, DFS, Bubble Sort, Selection Sort, and Insertion Sort from the Visualizations sidebar. Scrub the timeline or try your own inputs.
 - **Structured 23-Topic Progression**: Progressive roadmap starting from elementary mathematics and two-pointer basics up to complex graph theory, dynamic programming, and range query trees.
 - **Multi-Platform Integration**: Direct links to vetted problems on LeetCode and GeeksforGeeks, plus CSES and AtCoder challenge suites.
 - **Revision Queue & Bookmarks**: Flag problems you want to revisit and work through them from a dedicated revision list. Maintain a custom list of bookmarked questions for quick reference before interview rounds.
@@ -491,7 +494,7 @@ environment configuration, and security testing.
 
 ### Prerequisites
 
-- **Node.js**: `^20.19.0 || >=22.12.0`
+- **Node.js**: `>=22.12.0`
 - **Package manager**: npm (official)
 
 ### Installation & Local Run
@@ -525,11 +528,11 @@ environment configuration, and security testing.
 | `npm run dev`     | Starts the Vite development server with hot-reload |
 | `npm run build`   | Builds the client and server output for production |
 | `npm run preview` | Previews the production build locally              |
-| `npm test`        | Runs data-safety regression tests                  |
+| `npm test`        | Runs progress, visualization, and auth tests      |
 | `npm run lint`    | Runs ESLint across the codebase                    |
 | `npm run format`  | Formats all files using Prettier                   |
 
-**Note:** The data-safety tests require Node.js `v22.6.0` or later, or Bun, because they import TypeScript files directly.
+The test suite uses Node.js TypeScript stripping. See the [backlog review](docs/backlog-review.md) for the current state of open issues.
 
 ---
 

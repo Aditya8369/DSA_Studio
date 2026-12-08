@@ -4,6 +4,7 @@ import {
   ArrowRight,
   BookOpenCheck,
   CheckCircle2,
+  ClipboardList,
   ListTodo,
   RotateCcw,
   Sparkles,
@@ -247,6 +248,24 @@ function Dashboard() {
               </span>
             </div>
           </div>
+
+          <Link
+            to="/study"
+            className="group flex items-center gap-3 rounded-xl border border-primary/25 bg-card px-4 py-3.5 shadow-sm transition-colors hover:border-primary/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:px-5"
+          >
+            <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+              <ClipboardList aria-hidden="true" className="size-5" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-sm font-semibold sm:text-base">
+                Start or resume a study session
+              </h2>
+              <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                Work through new problems and your revision queue one at a time.
+              </p>
+            </div>
+            <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-primary" />
+          </Link>
 
           {/* Overall progress */}
           <div className="md:flex-[1] flex flex-col justify-center rounded-xl border border-border/70 bg-surface px-4 sm:px-5 py-[clamp(0.75rem,1.8vh,1.5rem)] shadow-xs backdrop-blur-md card-glass-line hover-lift-glow">

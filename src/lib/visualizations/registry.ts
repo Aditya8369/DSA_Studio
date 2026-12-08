@@ -9,6 +9,7 @@ import {
   DEFAULT_SORTING_INPUT,
   formatSortingInput,
   generateBubbleSortSteps,
+  generateInsertionSortSteps,
   generateSelectionSortSteps,
   parseSortingInput,
 } from "./sorting.ts";
@@ -137,7 +138,7 @@ export const VISUALIZATIONS: VisualizationDefinition[] = [
         visited.add(current)
         process(current)
 
-        for neighbor in graph.neighbors(current):
+        for neighbor in reverse(graph.neighbors(current)):
             if neighbor not in visited:
                 stack.push(neighbor)`,
       exampleWalkthrough: {
@@ -155,9 +156,9 @@ export const VISUALIZATIONS: VisualizationDefinition[] = [
         timeBest: "O(V + E)",
         timeAverage: "O(V + E)",
         timeWorst: "O(V + E)",
-        space: "O(V)",
+        space: "O(V + E)",
         notes:
-          "V is the number of vertices and E is the number of edges. Space is proportional to maximum path depth in the graph.",
+          "The visited set uses O(V) space. This stack can contain duplicate pending vertices, so its worst-case size is O(E).",
       },
       resources: [
         {
@@ -323,6 +324,65 @@ export const VISUALIZATIONS: VisualizationDefinition[] = [
       ],
     },
   },
+  {
+    id: "insertion-sort",
+    topicSlug: "sorting",
+    name: "Insertion Sort",
+    algorithm: "Insertion Sort",
+    kind: "sorting",
+    description: "Build a sorted prefix by moving each new value left past larger values.",
+    inputHint: "Enter 2–20 whole numbers between -999 and 999, separated by commas.",
+    defaultValueText: formatSortingInput(DEFAULT_SORTING_INPUT),
+    defaultInput: DEFAULT_SORTING_INPUT,
+    parseInput: parseSortingInput,
+    generateSteps: generateInsertionSortSteps,
+    theory: {
+      overview:
+        "Insertion sort grows a sorted prefix one value at a time. This version uses adjacent swaps to show each move independently.",
+      principles: [
+        "The prefix is sorted before each insertion begins.",
+        "Adjacent swaps move the next value to its insertion point.",
+        "Equal values keep their original order because swaps require a strictly larger value on the left.",
+      ],
+      workingProcess: [
+        "Treat the first value as a sorted prefix.",
+        "Compare the next value with the value directly to its left.",
+        "While the left value is larger, swap them and move one position left.",
+        "Extend the sorted prefix and repeat for each remaining value.",
+      ],
+      pseudocode: `function InsertionSort(array):
+    for i from 1 to array.length - 1:
+        j = i
+        while j > 0 and array[j - 1] > array[j]:
+            swap(array[j - 1], array[j])
+            j = j - 1
+    return array`,
+      exampleWalkthrough: {
+        title: "Array [4, 2, 3]",
+        description: "Watch the sorted prefix grow.",
+        steps: [
+          "The first value, 4, forms the initial prefix.",
+          "Swap 4 and 2 to produce [2, 4, 3].",
+          "Move 3 past 4, then stop after comparing it with 2. The result is [2, 3, 4].",
+        ],
+      },
+      complexity: {
+        timeBest: "O(n)",
+        timeAverage: "O(n²)",
+        timeWorst: "O(n²)",
+        space: "O(1)",
+        notes:
+          "Already sorted input needs one comparison per insertion. Reversed input needs every possible adjacent swap.",
+      },
+      resources: [
+        {
+          title: "Sorting visualizations",
+          url: "https://visualgo.net/en/sorting",
+          source: "VisuAlgo",
+        },
+      ],
+    },
+  },
 ];
 
 const VISUALIZATION_MAP = new Map(VISUALIZATIONS.map((v) => [v.id, v]));
@@ -336,6 +396,7 @@ const VISUALIZATION_BY_PROBLEM = new Map([
   ["gfg-dfs", "dfs"],
   ["gfg-bubble-sort", "bubble-sort"],
   ["gfg-selection-sort", "selection-sort"],
+  ["gfg-insertion-sort", "insertion-sort"],
 ]);
 
 export function getVisualizationForProblem(problemId: string): VisualizationDefinition | undefined {
