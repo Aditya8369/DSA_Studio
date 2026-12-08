@@ -14,6 +14,7 @@ import {
   parseSortingInput,
 } from "./sorting.ts";
 import { EXTRA_VISUALIZATIONS } from "./extra.ts";
+import { PATTERN_VISUALIZATIONS } from "./patterns-registry.ts";
 import type { VisualizationDefinition } from "./types";
 
 export const VISUALIZATIONS: VisualizationDefinition[] = [
@@ -385,6 +386,7 @@ export const VISUALIZATIONS: VisualizationDefinition[] = [
     },
   },
   ...EXTRA_VISUALIZATIONS,
+  ...PATTERN_VISUALIZATIONS,
 ];
 
 const VISUALIZATION_MAP = new Map(VISUALIZATIONS.map((v) => [v.id, v]));
@@ -400,6 +402,9 @@ const VISUALIZATION_BY_PROBLEM = new Map([
   ["gfg-selection-sort", "selection-sort"],
   ["gfg-insertion-sort", "insertion-sort"],
   ["binary-search", "binary-search"],
+  ["two-sum-ii-input-array-is-sorted", "two-pointer-sum"],
+  ["roadmap-lc-two-sum-ii", "two-pointer-sum"],
+  ["house-robber", "house-robber"],
   ["next-greater-element-i", "next-greater"],
   ["gfg-next-greater-element", "next-greater"],
   ["binary-tree-preorder-traversal", "tree-preorder"],

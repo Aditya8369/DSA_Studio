@@ -25,6 +25,8 @@ export interface SortingStep {
   swapped: boolean;
   sortedIndices: number[];
   search?: { left: number; right: number; mid: number | null; target: number; found: boolean };
+  pointers?: { left: number; right: number; target: number; sum: number | null; found: boolean };
+  dynamic?: { current: number | null; best: number[]; take?: number; skip?: number };
   monotonic?: { current: number | null; stack: number[]; next: Array<number | null> };
   message: string;
 }
@@ -81,7 +83,7 @@ export type GraphVisualizationDefinition = VisualizationBase & {
 };
 
 export type SortingVisualizationDefinition = VisualizationBase & {
-  kind: "sorting" | "search" | "stack";
+  kind: "sorting" | "search" | "stack" | "dynamic";
   defaultInput: SortingInput;
   parseInput: (raw: string) => ParseResult<SortingInput>;
   generateSteps: (input: SortingInput) => SortingStep[];

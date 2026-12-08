@@ -4,6 +4,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useStepPlayer } from "@/hooks/use-step-player";
+import { DEFAULT_SCENE_CAMERA } from "@/lib/visualizations/camera";
 import { GraphVisualization } from "./GraphVisualization";
 import { SortingVisualization } from "./SortingVisualization";
 import { SpatialVisualization } from "./SpatialVisualization";
@@ -35,6 +36,7 @@ function VisualizationPlayer({
   const [error, setError] = useState<string | null>(null);
   const [speed, setSpeed] = useState(1);
   const [view, setView] = useState<"2D" | "3D">("2D");
+  const [camera, setCamera] = useState(DEFAULT_SCENE_CAMERA);
   const [customOpen, setCustomOpen] = useState(false);
   const inputId = useId();
 
@@ -91,6 +93,8 @@ function VisualizationPlayer({
             view === "3D" && (
               <SpatialVisualization
                 scene={{ kind: "graph", input: input as GraphInput, step: step as GraphStep }}
+                camera={camera}
+                setCamera={setCamera}
               />
             )
           }
@@ -100,7 +104,11 @@ function VisualizationPlayer({
           step={step as SortingStep}
           spatial={
             view === "3D" && (
-              <SpatialVisualization scene={{ kind: "array", step: step as SortingStep }} />
+              <SpatialVisualization
+                scene={{ kind: "array", step: step as SortingStep }}
+                camera={camera}
+                setCamera={setCamera}
+              />
             )
           }
         />

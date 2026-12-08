@@ -4,6 +4,10 @@ import type { ParseResult, SortingInput, SortingStep } from "./types.ts";
 export const BINARY_SEARCH_INPUT: SortingInput = { values: [-8, -3, 0, 4, 7, 14, 19], target: 7 };
 
 export function parseBinarySearchInput(raw: string): ParseResult<SortingInput> {
+  return parseSortedTargetInput(raw, 999);
+}
+
+export function parseSortedTargetInput(raw: string, maxTarget: number): ParseResult<SortingInput> {
   const [targetText, valuesText, ...extra] = raw.split("|");
   const trimmed = targetText.trim();
   const target = Number(trimmed);
@@ -11,7 +15,7 @@ export function parseBinarySearchInput(raw: string): ParseResult<SortingInput> {
     valuesText === undefined ||
     extra.length ||
     !/^-?\d+$/.test(trimmed) ||
-    Math.abs(target) > 999
+    Math.abs(target) > maxTarget
   )
     return { ok: false, error: "Use target | sorted values, for example 4 | -2, 0, 4, 9." };
   const parsed = parseSortingInput(valuesText);

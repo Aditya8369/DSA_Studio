@@ -242,6 +242,26 @@ test("Monotonic stack resolves next strictly greater values", () => {
   assert.deepEqual(steps[0].monotonic.next, [null, null, null, null, null]);
 });
 
+test("Two pointers handles duplicates and no-match cases without reusing an index", () => {
+  const definition = getVisualization("two-pointer-sum");
+  const matched = definition.parseInput("1998 | 1, 999, 999");
+  assert.equal(matched.ok, true);
+  const last = definition.generateSteps(matched.input).at(-1).pointers;
+  assert.deepEqual([last.left, last.right, last.sum, last.found], [1, 2, 1998, true]);
+  const absent = definition.parseInput("8 | 1, 4, 10");
+  assert.equal(definition.generateSteps(absent.input).at(-1).pointers.found, false);
+});
+
+test("House Robber records immutable prefix totals and supports one house", () => {
+  const definition = getVisualization("house-robber");
+  assert.equal(definition.parseInput("-1, 5").ok, false);
+  const single = definition.parseInput("9");
+  assert.deepEqual(definition.generateSteps(single.input).at(-1).dynamic.best, [9]);
+  const steps = definition.generateSteps(definition.defaultInput);
+  assert.deepEqual(steps[0].dynamic.best, []);
+  assert.deepEqual(steps.at(-1).dynamic.best, [2, 7, 11, 11, 12]);
+});
+
 test("Every registry definition produces a usable default step sequence", () => {
   for (const definition of VISUALIZATIONS) {
     const steps = definition.generateSteps(definition.defaultInput);

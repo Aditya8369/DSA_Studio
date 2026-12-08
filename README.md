@@ -166,10 +166,10 @@ When preparing for technical interviews or competitive programming, learners oft
 
 ## ✨ Core Features
 
-- **Study Sessions**: Build a short practice queue by topic and difficulty, mix in flagged problems, and resume the session in the same tab after navigating or refreshing.
+- **Study Sessions**: Build a short practice queue by topic and difficulty, mix in flagged problems, and resume the session in the same tab after navigating or refreshing. Use the in-session timer for timed focus and break intervals.
 - **Notes Library**: Search your existing problem notes and edit them from one place.
-- **Interactive algorithm visualizations**: Step through graph and tree traversals, sorting, binary search, and a monotonic stack in 2D or 3D. Rotate and tilt the 3D camera, scrub the timeline, or try your own inputs.
-- **Custom sheets**: Sign in to save and order problem lists. Publish a separate snapshot through an unlisted link and revoke the link from My Sheets.
+- **Interactive algorithm visualizations**: Step through graph and tree traversals, sorting, binary search, two pointers, dynamic programming, and a monotonic stack in 2D or 3D. Drag to orbit, tilt or zoom the 3D camera, scrub the timeline, or try your own inputs.
+- **Custom sheets**: Sign in to save and order problem lists. Publish a separate snapshot through an unlisted link and revoke the link from My Sheets. Start a study session from any saved sheet to practice its problems in order.
 - **Pricing sandbox**: Try simulated checkouts or the 5- and 10-invite referral paths with sample links. Demo actions leave real account access unchanged.
 - **Structured 23-Topic Progression**: Progressive roadmap starting from elementary mathematics and two-pointer basics up to complex graph theory, dynamic programming, and range query trees.
 - **Multi-Platform Integration**: Direct links to vetted problems on LeetCode and GeeksforGeeks, plus CSES and AtCoder challenge suites.

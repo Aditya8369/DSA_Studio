@@ -1,4 +1,4 @@
-import { arrayMark } from "@/lib/visualizations/array-mark";
+import { arrayLegend, arrayMark } from "@/lib/visualizations/array-mark";
 import type { SortingStep } from "@/lib/visualizations/types";
 
 const colors = {
@@ -58,27 +58,9 @@ export function SortingVisualization({
       )}
       {!spatial && (
         <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-          {step.search ? (
-            <>
-              <LegendItem className={colors.ordinary} label="In range" />
-              <LegendItem className={colors.outside} label="Outside range" />
-              <LegendItem className={colors.compared} label="Midpoint" />
-              <LegendItem className={colors.complete} label="Found" />
-            </>
-          ) : step.monotonic ? (
-            <>
-              <LegendItem className={colors.pending} label="Stack" />
-              <LegendItem className={colors.compared} label="Current" />
-              <LegendItem className={colors.complete} label="Resolved" />
-            </>
-          ) : (
-            <>
-              <LegendItem className={colors.ordinary} label="Unsorted" />
-              <LegendItem className={colors.compared} label="Comparing" />
-              <LegendItem className={colors.swapped} label="Swapped" />
-              <LegendItem className={colors.complete} label="Sorted" />
-            </>
-          )}
+          {arrayLegend(step).map(([mark, label]) => (
+            <LegendItem key={mark} className={colors[mark]} label={label} />
+          ))}
         </div>
       )}
       <div className="space-y-1 rounded-lg border border-border/60 bg-surface-muted/50 p-2.5 font-mono text-xs break-words">
@@ -90,6 +72,22 @@ export function SortingVisualization({
               ? `Range ${step.search.left}–${step.search.right}`
               : "Empty range"}
           </p>
+        )}
+        {step.pointers && (
+          <p>
+            Target {step.pointers.target} · Left {step.pointers.left} · Right {step.pointers.right}
+            {step.pointers.sum !== null && <> · Sum {step.pointers.sum}</>}
+          </p>
+        )}
+        {step.dynamic && (
+          <>
+            <p>Best totals [{step.dynamic.best.join(", ")}]</p>
+            {step.dynamic.current !== null && (
+              <p>
+                House {step.dynamic.current} · Take {step.dynamic.take} · Skip {step.dynamic.skip}
+              </p>
+            )}
+          </>
         )}
         {step.monotonic && (
           <>
