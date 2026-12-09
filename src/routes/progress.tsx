@@ -1,6 +1,7 @@
 import { useMemo } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { ClientOnly, createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell } from "@/components/AppShell";
+import { ListPageSkeleton } from "@/components/LoadingSkeletons";
 import { ProgressBar } from "@/components/ProgressBar";
 import { PROBLEM_MAP, TOPICS, UNIQUE_PROBLEM_IDS } from "@/data/problems";
 import { useProgress, useProgressAccess } from "@/lib/progress-store";
@@ -18,7 +19,17 @@ export const Route = createFileRoute("/progress")({
       { property: "og:description", content: "Detailed DSA practice progress overview." },
     ],
   }),
-  component: ProgressPage,
+  component: () => (
+    <ClientOnly
+      fallback={
+        <AppShell title="Progress">
+          <ListPageSkeleton />
+        </AppShell>
+      }
+    >
+      <ProgressPage />
+    </ClientOnly>
+  ),
 });
 
 function topicStats(slug: string, progress: ReturnType<typeof useProgress>) {

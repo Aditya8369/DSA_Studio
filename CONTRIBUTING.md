@@ -55,7 +55,7 @@ Code Review & Merge
 
 Before picking up an issue, please make sure to follow these guidelines:
 
-- Use a supported Node.js version (`^20.19.0 || >=22.12.0`), as specified in the `package.json` file. Node.js `22.12+` is recommended to match the project's CI environment.
+- Use a supported Node.js version (`>=22.12.0`), as specified in the `package.json` file. Node.js `22.12+` is recommended to match the project's CI environment.
 - Check the existing issues to ensure that the same problem or feature hasn't already been reported.
 - Go through the project documentation to understand its structure and contribution guidelines.
 - If the maintainers require it, wait for the issue to be assigned to you before starting work.
@@ -79,7 +79,7 @@ cd <repository>
 
 ### 2. Set Up the Development Environment
 
-Make sure you have a supported Node.js version installed (`^20.19.0 || >=22.12.0`). Node.js `22.12+` is recommended to match the project's CI environment.
+Make sure you have a supported Node.js version installed (`>=22.12.0`). Node.js `22.12+` is recommended to match the project's CI environment.
 
 If Node.js is not installed, download it from [nodejs.org](https://nodejs.org/en/download).
 
@@ -91,15 +91,15 @@ npm ci
 
 ### 3. Useful Development Commands
 
-| Command | Description |
-|:---|:---|
-| `npm ci` | Install project dependencies using the lockfile |
-| `npm test` | Run automated tests |
-| `npm run lint` | Check code quality and formatting |
-| `npm run format` | Format the codebase |
+| Command            | Description                                            |
+| :----------------- | :----------------------------------------------------- |
+| `npm ci`           | Install project dependencies using the lockfile        |
+| `npm test`         | Run automated tests                                    |
+| `npm run lint`     | Check code quality and formatting                      |
+| `npm run format`   | Format the codebase                                    |
 | `npx tsc --noEmit` | Check TypeScript types without generating output files |
-| `npm run build` | Create a production build |
-| `npm run dev` | Start the development server |
+| `npm run build`    | Create a production build                              |
+| `npm run dev`      | Start the development server                           |
 
 ### 4. Run the Project Locally
 
@@ -210,6 +210,7 @@ Wait for the maintainers to review your Pull Request. Make any additional change
 5. **Commit and push** to your fork:
    ```bash
    git checkout -b feat/add-topic-problems
+   git add src/data
    git commit -m "feat: add [Problem Name] to [Topic]"
    git push origin feat/add-topic-problems
    ```

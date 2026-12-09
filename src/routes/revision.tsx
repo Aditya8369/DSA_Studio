@@ -1,6 +1,7 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { ClientOnly, createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { AppShell } from "@/components/AppShell";
+import { ListPageSkeleton } from "@/components/LoadingSkeletons";
 import { ProblemTable, type ProblemTableRow } from "@/components/ProblemTable";
 import { EmptyState } from "@/components/EmptyState";
 import { Button } from "@/components/ui/button";
@@ -25,7 +26,17 @@ export const Route = createFileRoute("/revision")({
       { property: "og:description", content: "Problems flagged for revision." },
     ],
   }),
-  component: RevisionPage,
+  component: () => (
+    <ClientOnly
+      fallback={
+        <AppShell title="Revision">
+          <ListPageSkeleton />
+        </AppShell>
+      }
+    >
+      <RevisionPage />
+    </ClientOnly>
+  ),
 });
 
 function RevisionPage() {

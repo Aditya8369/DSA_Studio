@@ -1,5 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { ClientOnly, createFileRoute } from "@tanstack/react-router";
 import { AppShell } from "@/components/AppShell";
+import { ListPageSkeleton } from "@/components/LoadingSkeletons";
 import { ProblemTable, type ProblemTableRow } from "@/components/ProblemTable";
 import { EmptyState } from "@/components/EmptyState";
 import { Button } from "@/components/ui/button";
@@ -16,7 +17,17 @@ export const Route = createFileRoute("/bookmarks")({
       { property: "og:description", content: "Bookmarked DSA problems." },
     ],
   }),
-  component: BookmarksPage,
+  component: () => (
+    <ClientOnly
+      fallback={
+        <AppShell title="Bookmarks">
+          <ListPageSkeleton />
+        </AppShell>
+      }
+    >
+      <BookmarksPage />
+    </ClientOnly>
+  ),
 });
 
 function BookmarksPage() {
