@@ -16,6 +16,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as NotesRouteImport } from './routes/notes'
 import { Route as PracticeRouteImport } from './routes/practice'
 import { Route as PricingRouteImport } from './routes/pricing'
+import { Route as ProblemsRouteImport } from './routes/problems'
 import { Route as ProgressRouteImport } from './routes/progress'
 import { Route as RevisionRouteImport } from './routes/revision'
 import { Route as StudyRouteImport } from './routes/study'
@@ -60,6 +61,11 @@ const PracticeRoute = PracticeRouteImport.update({
 const PricingRoute = PricingRouteImport.update({
   id: '/pricing',
   path: '/pricing',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProblemsRoute = ProblemsRouteImport.update({
+  id: '/problems',
+  path: '/problems',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProgressRoute = ProgressRouteImport.update({
@@ -125,6 +131,7 @@ export interface FileRoutesByFullPath {
   '/notes': typeof NotesRoute
   '/practice': typeof PracticeRoute
   '/pricing': typeof PricingRoute
+  '/problems': typeof ProblemsRoute
   '/progress': typeof ProgressRoute
   '/revision': typeof RevisionRoute
   '/study': typeof StudyRoute
@@ -144,6 +151,7 @@ export interface FileRoutesByTo {
   '/notes': typeof NotesRoute
   '/practice': typeof PracticeRoute
   '/pricing': typeof PricingRoute
+  '/problems': typeof ProblemsRoute
   '/progress': typeof ProgressRoute
   '/revision': typeof RevisionRoute
   '/study': typeof StudyRoute
@@ -165,6 +173,7 @@ export interface FileRoutesById {
   '/notes': typeof NotesRoute
   '/practice': typeof PracticeRoute
   '/pricing': typeof PricingRoute
+  '/problems': typeof ProblemsRoute
   '/progress': typeof ProgressRoute
   '/revision': typeof RevisionRoute
   '/study': typeof StudyRoute
@@ -186,6 +195,7 @@ export interface FileRouteTypes {
     | '/notes'
     | '/practice'
     | '/pricing'
+    | '/problems'
     | '/progress'
     | '/revision'
     | '/study'
@@ -205,6 +215,7 @@ export interface FileRouteTypes {
     | '/notes'
     | '/practice'
     | '/pricing'
+    | '/problems'
     | '/progress'
     | '/revision'
     | '/study'
@@ -225,6 +236,7 @@ export interface FileRouteTypes {
     | '/notes'
     | '/practice'
     | '/pricing'
+    | '/problems'
     | '/progress'
     | '/revision'
     | '/study'
@@ -246,6 +258,7 @@ export interface RootRouteChildren {
   NotesRoute: typeof NotesRoute
   PracticeRoute: typeof PracticeRoute
   PricingRoute: typeof PricingRoute
+  ProblemsRoute: typeof ProblemsRoute
   ProgressRoute: typeof ProgressRoute
   RevisionRoute: typeof RevisionRoute
   StudyRoute: typeof StudyRoute
@@ -305,6 +318,13 @@ declare module '@tanstack/react-router' {
       path: '/pricing'
       fullPath: '/pricing'
       preLoaderRoute: typeof PricingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/problems': {
+      id: '/problems'
+      path: '/problems'
+      fullPath: '/problems'
+      preLoaderRoute: typeof ProblemsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/progress': {
@@ -411,6 +431,7 @@ const rootRouteChildren: RootRouteChildren = {
   NotesRoute: NotesRoute,
   PracticeRoute: PracticeRoute,
   PricingRoute: PricingRoute,
+  ProblemsRoute: ProblemsRoute,
   ProgressRoute: ProgressRoute,
   RevisionRoute: RevisionRoute,
   StudyRoute: StudyRoute,

@@ -32,11 +32,13 @@ function VisualizationLink({ problem, visualizationId }: ProblemTableRow) {
 export function ProblemTable({
   rows,
   showNotes = false,
+  showPattern = false,
   embedded = false,
 }: {
   rows: ProblemTableRow[];
   /** Show a short preview of each problem's notes under its title. */
   showNotes?: boolean;
+  showPattern?: boolean;
   /** Skip nested backdrop-blur when already inside a blurred accordion card. */
   embedded?: boolean;
 }) {
@@ -46,10 +48,10 @@ export function ProblemTable({
   if (rows.length === 0) return null;
 
   return (
-    <>
+    <div className="@container w-full min-w-0">
       {/* Desktop table */}
       <div
-        className={`hidden overflow-x-auto rounded-lg border border-border/70 shadow-xs md:block ${
+        className={`hidden overflow-x-auto rounded-lg border border-border/70 shadow-xs @min-[44rem]:block ${
           embedded ? "bg-card/70" : "bg-surface backdrop-blur-md"
         }`}
       >
@@ -73,7 +75,7 @@ export function ProblemTable({
             </tr>
           </thead>
           <tbody>
-            {rows.map(({ problem, visualizationId }, i) => {
+            {rows.map(({ problem, pattern, visualizationId }, i) => {
               const entry = progress[problem.id];
               const done = !!entry?.completed;
               const rev = !!entry?.needsRevision;
@@ -123,7 +125,7 @@ export function ProblemTable({
                           disabled={!ready}
                           onClick={() => progressActions.toggleBookmarked(problem.id)}
                           className={`cursor-pointer transition-all duration-200 hover:scale-115 active:scale-90 focus-visible:opacity-100 ${
-                            bookmarked ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+                            bookmarked ? "opacity-100" : "opacity-70 group-hover:opacity-100"
                           }`}
                         >
                           <Bookmark
@@ -137,6 +139,9 @@ export function ProblemTable({
                         </button>
                       </div>
                     </div>
+                    {showPattern && pattern && (
+                      <p className="mt-1 text-fluid-xs text-muted-foreground">{pattern}</p>
+                    )}
                     {showNotes && hasNotes(entry?.notes) && (
                       <p className="mt-1 line-clamp-2 whitespace-pre-line text-fluid-xs text-muted-foreground">
                         {entry!.notes}
@@ -187,8 +192,8 @@ export function ProblemTable({
       </div>
 
       {/* Mobile cards */}
-      <div className="space-y-[clamp(0.5rem,1.2vh,0.75rem)] md:hidden">
-        {rows.map(({ problem, visualizationId }, i) => {
+      <div className="space-y-[clamp(0.5rem,1.2vh,0.75rem)] @min-[44rem]:hidden">
+        {rows.map(({ problem, pattern, visualizationId }, i) => {
           const entry = progress[problem.id];
           const done = !!entry?.completed;
           const rev = !!entry?.needsRevision;
@@ -237,6 +242,9 @@ export function ProblemTable({
                     </a>
                   </div>
 
+                  {showPattern && pattern && (
+                    <p className="mt-1 text-fluid-xs text-muted-foreground">{pattern}</p>
+                  )}
                   <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <DifficultyBadge difficulty={problem.difficulty} />
@@ -295,6 +303,6 @@ export function ProblemTable({
           );
         })}
       </div>
-    </>
+    </div>
   );
 }
