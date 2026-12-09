@@ -25,7 +25,9 @@ export function VisualizationDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const [selectedId, setSelectedId] = useState<string>(initialId ?? items[0]?.id ?? "");
+  const [selectedId, setSelectedId] = useState<string>(
+    initialId ?? items[0]?.id ?? "",
+  );
 
   const definition = items.find((item) => item.id === selectedId) ?? items[0];
 
