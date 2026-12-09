@@ -19,7 +19,6 @@ import {
   GitFork,
   Link2,
   Layers,
-  Code2,
   SearchCode,
   Layers3,
   ListOrdered,
@@ -38,6 +37,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { TOPICS } from "@/data/problems";
+import { StudioLogo } from "@/components/StudioLogo";
 import {
   Sidebar,
   SidebarContent,
@@ -110,15 +110,17 @@ export function AppSidebar() {
             />
           ) : (
             <>
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="flex h-[var(--ctrl-sm)] w-[var(--ctrl-sm)] shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground shadow-sm">
-                  <Code2 className="h-[var(--icon-sm)] w-[var(--icon-sm)]" />
-                </div>
+              <Link
+                to="/"
+                className="flex min-w-0 items-center gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-ring"
+                aria-label="DSA Studio dashboard"
+              >
+                <StudioLogo className="size-9 shrink-0 rounded-lg bg-background object-contain" />
                 <div className="flex flex-col leading-tight truncate">
                   <span className="text-fluid-sm font-semibold truncate">DSA Studio</span>
                   <span className="text-fluid-2xs text-muted-foreground">Practice tracker</span>
                 </div>
-              </div>
+              </Link>
               {isMobile ? (
                 <Button
                   variant="ghost"
@@ -210,11 +212,11 @@ export function AppSidebar() {
                   isActive={
                     pathname === "/visualizations" || pathname.startsWith("/visualizations/")
                   }
-                  tooltip="Visualizations"
+                  tooltip="Visualization Lab"
                 >
                   <Link to="/visualizations">
                     <GitBranch />
-                    <span>Visualizations</span>
+                    <span>Visualization Lab</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>

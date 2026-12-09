@@ -51,7 +51,7 @@ export function GraphVisualization({
   return (
     <div className="space-y-3">
       {spatial || (
-        <div className="overflow-hidden rounded-lg border border-border/70 bg-surface">
+        <div className="visualization-stage overflow-hidden rounded-lg border border-border/70">
           <svg
             viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
             className="h-auto w-full max-h-[46vh]"

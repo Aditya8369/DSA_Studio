@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 
-export function useStepPlayer(totalSteps: number, speed: number) {
-  const [index, setIndex] = useState(0);
-  const [playing, setPlaying] = useState(false);
+export function useStepPlayer(totalSteps: number, speed: number, initialIndex = 0) {
   const lastIndex = Math.max(0, totalSteps - 1);
+  const [index, setIndex] = useState(() => Math.max(0, Math.min(initialIndex, lastIndex)));
+  const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
     if (!playing || index >= lastIndex) return;

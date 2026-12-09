@@ -3,6 +3,7 @@ import { useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   ArrowUpRight,
   Bookmark,
+  Boxes,
   BookOpenCheck,
   ClipboardList,
   LayoutDashboard,
@@ -40,6 +41,7 @@ const quickLinks = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard },
   { to: "/practice", label: "Topic tracks", icon: BookOpenCheck },
   { to: "/problems", label: "Problem library", icon: LibraryBig },
+  { to: "/visualizations", label: "Visualization Lab", icon: Boxes },
   { to: "/study", label: "Study sessions", icon: ClipboardList },
   { to: "/revision", label: "Revision", icon: RotateCcw },
   { to: "/bookmarks", label: "Bookmarks", icon: Bookmark },

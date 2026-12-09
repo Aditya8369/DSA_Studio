@@ -621,3 +621,28 @@ body {
   min-height: 100dvh;
   overscroll-behavior-y: none;
 }
+
+.visualization-stage {
+  position: relative;
+  background-color: var(--surface);
+  background-image:
+    radial-gradient(
+      ellipse at 50% 12%,
+      color-mix(in oklab, var(--primary) 12%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(
+      to right,
+      color-mix(in oklab, var(--border) 65%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in oklab, var(--border) 65%, transparent) 1px,
+      transparent 1px
+    );
+  background-size:
+    100% 100%,
+    24px 24px,
+    24px 24px;
+}

@@ -15,6 +15,7 @@ import {
 } from "./sorting.ts";
 import { EXTRA_VISUALIZATIONS } from "./extra.ts";
 import { PATTERN_VISUALIZATIONS } from "./patterns-registry.ts";
+import { TRACE_VISUALIZATIONS } from "./trace-registry.ts";
 import type { VisualizationDefinition } from "./types";
 
 export const VISUALIZATIONS: VisualizationDefinition[] = [
@@ -387,6 +388,7 @@ export const VISUALIZATIONS: VisualizationDefinition[] = [
   },
   ...EXTRA_VISUALIZATIONS,
   ...PATTERN_VISUALIZATIONS,
+  ...TRACE_VISUALIZATIONS,
 ];
 
 const VISUALIZATION_MAP = new Map(VISUALIZATIONS.map((v) => [v.id, v]));
@@ -410,6 +412,12 @@ const VISUALIZATION_BY_PROBLEM = new Map([
   ["binary-tree-preorder-traversal", "tree-preorder"],
   ["binary-tree-inorder-traversal", "tree-inorder"],
   ["binary-tree-postorder-traversal", "tree-postorder"],
+  ["maximum-subarray", "maximum-subarray"],
+  ["reverse-linked-list", "reverse-linked-list"],
+  ["gfg-reverse-a-linked-list", "reverse-linked-list"],
+  ["number-of-1-bits", "count-set-bits"],
+  ["gfg-set-bits", "count-set-bits"],
+  ["spiral-matrix", "spiral-matrix"],
 ]);
 
 export function getVisualizationForProblem(problemId: string): VisualizationDefinition | undefined {

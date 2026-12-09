@@ -30,7 +30,14 @@ export function generateBinarySearchSteps({ values, target = 0 }: SortingInput):
   const steps: SortingStep[] = [];
   let left = 0;
   let right = values.length - 1;
-  const record = (message: string, mid: number | null = null, found = false) => {
+  let comparisons = 0;
+  const record = (
+    title: string,
+    line: number,
+    message: string,
+    mid: number | null = null,
+    found = false,
+  ) => {
     steps.push({
       array: values,
       comparing: null,
@@ -38,25 +45,40 @@ export function generateBinarySearchSteps({ values, target = 0 }: SortingInput):
       sortedIndices: [],
       message,
       search: { left, right, mid, target, found },
+      lesson: { title, line, comparisons },
     });
   };
-  record(`Search for ${target} in the full array.`);
+  record("Open the search range", 1, `Search for ${target} in the full array.`);
   while (left <= right) {
     const mid = Math.floor((left + right) / 2);
-    record(`Compare target ${target} with ${values[mid]} at index ${mid}.`, mid);
+    comparisons++;
+    record(
+      "Compare the midpoint",
+      2,
+      `Compare target ${target} with ${values[mid]} at index ${mid}.`,
+      mid,
+    );
     if (values[mid] === target) {
-      record(`Found ${target} at index ${mid}.`, mid, true);
+      record("Return the matching index", 3, `Found ${target} at index ${mid}.`, mid, true);
       return steps;
     }
     if (values[mid] < target) {
       left = mid + 1;
-      record(`${values[mid]} is smaller than ${target}. Move the left bound past index ${mid}.`);
+      record(
+        "Discard the left half",
+        4,
+        `${values[mid]} is smaller than ${target}. Move the left bound past index ${mid}.`,
+      );
     } else {
       right = mid - 1;
-      record(`${values[mid]} is larger than ${target}. Move the right bound before index ${mid}.`);
+      record(
+        "Discard the right half",
+        5,
+        `${values[mid]} is larger than ${target}. Move the right bound before index ${mid}.`,
+      );
     }
   }
-  record(`The search range is empty. ${target} is absent.`);
+  record("Report no match", 6, `The search range is empty. ${target} is absent.`);
   return steps;
 }
 

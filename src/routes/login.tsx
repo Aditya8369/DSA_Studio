@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
-import { Code2, ShieldCheck, ArrowLeft } from "lucide-react";
+import { ShieldCheck, ArrowLeft } from "lucide-react";
+import { StudioLogo } from "@/components/StudioLogo";
 
 import { Button } from "@/components/ui/button";
 import { GitHubSignInButton } from "@/components/auth/GitHubSignInButton";
@@ -58,9 +59,7 @@ function LoginPage() {
     <div className="flex min-h-[70vh] items-center justify-center px-4 py-10">
       <div className="w-full max-w-md space-y-6">
         <div className="space-y-3 text-center">
-          <div className="mx-auto flex size-14 items-center justify-center rounded-2xl border border-border bg-card">
-            <Code2 className="size-7 text-primary" />
-          </div>
+          <StudioLogo className="mx-auto size-16 rounded-2xl border border-border bg-background object-contain" />
 
           <h1 className="text-2xl font-bold tracking-tight">Welcome to DSA Studio</h1>
 

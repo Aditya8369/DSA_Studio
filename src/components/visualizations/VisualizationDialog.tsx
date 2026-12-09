@@ -25,9 +25,7 @@ export function VisualizationDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const [selectedId, setSelectedId] = useState<string>(
-    initialId ?? items[0]?.id ?? "",
-  );
+  const [selectedId, setSelectedId] = useState<string>(initialId ?? items[0]?.id ?? "");
 
   const definition = items.find((item) => item.id === selectedId) ?? items[0];
 
@@ -69,7 +67,7 @@ export function VisualizationDialog({
                 onValueChange={(val) => setSelectedId(val)}
                 className="w-full"
               >
-                <TabsList className="grid w-full max-w-xs grid-cols-2 h-8">
+                <TabsList className="flex h-auto w-fit max-w-full flex-wrap justify-start gap-1">
                   {items.map((item) => (
                     <TabsTrigger
                       key={item.id}
@@ -122,4 +120,3 @@ export function VisualizationDialog({
     </Dialog>
   );
 }
-

@@ -104,7 +104,7 @@ export function VisualizationControls({
             className="w-20 accent-primary"
             aria-valuetext={`${speed} times normal speed`}
           />
-          <span className="w-8 shrink-0 font-medium tabular-nums">{speed}?</span>
+          <span className="w-8 shrink-0 font-medium tabular-nums">{speed}×</span>
         </label>
       </div>
     </div>
