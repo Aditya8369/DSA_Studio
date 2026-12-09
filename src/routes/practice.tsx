@@ -56,21 +56,18 @@ function PracticePage() {
             Structured practice tracks organized by pattern and level.
           </p>
         </div>
-        {q && (
-          <div className="flex items-center gap-2 text-fluid-xs text-muted-foreground self-start sm:self-auto">
-            <span>
+        <div className="flex flex-wrap items-center gap-2">
+          {q && (
+            <p role="status" className="text-fluid-xs text-muted-foreground">
               Showing {filteredTopics.length} of {TOPICS.length} topics
-            </span>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setQuery("")}
-              className="h-[var(--ctrl-sm)] text-fluid-xs text-muted-foreground hover:text-foreground"
-            >
-              Clear search
-            </Button>
-          </div>
-        )}
+            </p>
+          )}
+          <Button asChild variant="outline">
+            <Link to="/problems" search={{}}>
+              Browse all problems
+            </Link>
+          </Button>
+        </div>
       </div>
 
       {filteredTopics.length === 0 ? (

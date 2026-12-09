@@ -2,6 +2,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import {
   LayoutDashboard,
   BookOpenCheck,
+  LibraryBig,
   ClipboardList,
   Folders,
   Tags,
@@ -155,7 +156,19 @@ export function AppSidebar() {
                 <SidebarMenuButton asChild isActive={isActive("/practice")} tooltip="Practice">
                   <Link to="/practice">
                     <BookOpenCheck />
-                    <span>Practice</span>
+                    <span>Topic Tracks</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  asChild
+                  isActive={isActive("/problems")}
+                  tooltip="Problem Library"
+                >
+                  <Link to="/problems" search={{}}>
+                    <LibraryBig />
+                    <span>Problem Library</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>

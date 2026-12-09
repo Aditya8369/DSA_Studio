@@ -7,7 +7,7 @@ import {
   ClipboardList,
   ListTodo,
   RotateCcw,
-  Sparkles,
+  LibraryBig,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { ProgressBar } from "@/components/ProgressBar";
@@ -18,6 +18,7 @@ import { PlatformBadge } from "@/components/PlatformBadge";
 import { ALL_PLACEMENTS, PROBLEM_MAP, TOPICS, UNIQUE_PROBLEM_IDS } from "@/data/problems";
 import { useProgress } from "@/lib/progress-store";
 import { useGlobalSearch } from "@/lib/search-context";
+import { WeeklyPracticeGoal } from "@/components/WeeklyPracticeGoal";
 import { DashboardSkeleton } from "@/components/LoadingSkeletons";
 
 function DashboardPending() {
@@ -229,43 +230,31 @@ function Dashboard() {
         </div>
       ) : (
         <div className="flex flex-1 flex-col gap-[clamp(0.625rem,1.6vh,1.25rem)]">
-          {/* Welcome Hero Banner */}
-          <div className="md:flex-[0.9] flex flex-col gap-3 rounded-xl border border-border/60 bg-card px-4 sm:px-5 py-[clamp(0.75rem,1.8vh,1.5rem)] shadow-sm backdrop-blur-md sm:flex-row sm:items-center sm:justify-between card-glass-line hover-lift-glow">
-            <div>
-              <h2 className="text-fluid-2xl font-bold tracking-tight text-foreground">
-                Welcome back
-              </h2>
-              <p className="mt-1 text-fluid-sm text-muted-foreground">
-                Here's a snapshot of your DSA practice.
-              </p>
-            </div>
-            <div className="flex items-center gap-2 self-start sm:self-auto">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-[clamp(0.625rem,0.9vw,1rem)] py-[clamp(0.25rem,0.5vh,0.45rem)] text-fluid-xs font-medium text-primary shadow-xs">
-                <Sparkles className="h-[var(--icon-xs)] w-[var(--icon-xs)]" />
-                <span>
-                  {solved} / {total} Solved
-                </span>
-              </span>
-            </div>
+          <div className="grid gap-3 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
+            <section className="flex flex-col justify-center gap-5 rounded-xl border border-primary/25 bg-linear-to-br from-primary/12 via-card to-card p-5 shadow-sm sm:p-7">
+              <div>
+                <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+                  What will you practice today?
+                </h2>
+                <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
+                  Build a short study session or find a problem by topic, difficulty, and platform.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button asChild className="min-h-10">
+                  <Link to="/study">
+                    <ClipboardList aria-hidden="true" /> Study sessions
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" className="min-h-10">
+                  <Link to="/problems" search={{}}>
+                    <LibraryBig aria-hidden="true" /> Browse problems
+                  </Link>
+                </Button>
+              </div>
+            </section>
+            <WeeklyPracticeGoal />
           </div>
-
-          <Link
-            to="/study"
-            className="group flex items-center gap-3 rounded-xl border border-primary/25 bg-card px-4 py-3.5 shadow-sm transition-colors hover:border-primary/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:px-5"
-          >
-            <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
-              <ClipboardList aria-hidden="true" className="size-5" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <h2 className="text-sm font-semibold sm:text-base">
-                Start or resume a study session
-              </h2>
-              <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground sm:text-sm">
-                Work through new problems and your revision queue one at a time.
-              </p>
-            </div>
-            <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-primary" />
-          </Link>
 
           {/* Overall progress */}
           <div className="md:flex-[1] flex flex-col justify-center rounded-xl border border-border/70 bg-surface px-4 sm:px-5 py-[clamp(0.75rem,1.8vh,1.5rem)] shadow-xs backdrop-blur-md card-glass-line hover-lift-glow">
@@ -344,8 +333,8 @@ function Dashboard() {
                     </div>
                   </div>
                   <Link
-                    to="/topics/$slug"
-                    params={{ slug: nextPlacement.topicSlug }}
+                    to="/problems"
+                    search={{ problem: nextProblem.id }}
                     className="self-start sm:self-auto inline-flex items-center gap-1.5 rounded-md bg-primary px-[clamp(0.75rem,calc(0.5rem+0.35vw+0.3vh),1.35rem)] py-[clamp(0.4rem,calc(0.25rem+0.2vw+0.25vh),0.7rem)] text-fluid-xs font-medium text-primary-foreground hover:bg-primary/90 active:scale-95 transition-all"
                   >
                     Continue
