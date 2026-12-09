@@ -11,7 +11,6 @@ import {
   GitBranch,
   Lightbulb,
   ListOrdered,
-  Sparkles,
   Timer,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
@@ -22,6 +21,12 @@ import { getVisualization } from "@/lib/visualizations/registry";
 import { getTopic } from "@/data/problems";
 
 export const Route = createFileRoute("/visualizations/$id")({
+  validateSearch: (search): { step?: number } => ({
+    step:
+      typeof search.step === "number" && Number.isSafeInteger(search.step) && search.step > 1
+        ? search.step
+        : undefined,
+  }),
   loader: ({ params }) => {
     if (!getVisualization(params.id)) throw notFound();
     return { id: params.id };
@@ -48,6 +53,7 @@ export const Route = createFileRoute("/visualizations/$id")({
 
 function VisualizationLearningPage() {
   const { id } = Route.useLoaderData();
+  const { step } = Route.useSearch();
   const [copiedCode, setCopiedCode] = useState(false);
   const visualization = getVisualization(id);
   if (!visualization) throw notFound();
@@ -67,7 +73,7 @@ function VisualizationLearningPage() {
 
   return (
     <AppShell title={`${visualization.name} — Learning Guide`}>
-      <div className="mx-auto w-full max-w-5xl space-y-8 pb-12">
+      <div className="mx-auto w-full max-w-6xl space-y-7 pb-12">
         <div className="flex flex-col gap-4 rounded-xl border border-border/70 bg-card p-4 sm:p-6 shadow-sm backdrop-blur-md">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Link
@@ -86,12 +92,6 @@ function VisualizationLearningPage() {
               >
                 All visualizations
               </Link>
-              <Badge variant="outline" className="text-xs uppercase tracking-wider">
-                {topic?.name ?? visualization.algorithm}
-              </Badge>
-              <Badge variant="secondary" className="text-xs font-semibold">
-                {visualization.algorithm}
-              </Badge>
             </div>
           </div>
 
@@ -106,15 +106,15 @@ function VisualizationLearningPage() {
         </div>
 
         {/* Interactive visualization */}
-        <section className="space-y-3">
-          <SectionHeader
-            icon={<Sparkles className="h-5 w-5 text-primary" />}
-            title="Interactive Visualization"
-            subtitle="Experiment with execution steps, speed, and custom inputs in real time"
-          />
+        <section aria-label="Interactive visualization" className="space-y-3">
           <div className="rounded-xl border border-border/70 bg-card p-4 sm:p-6 shadow-sm">
-            <InteractiveVisualizer definition={visualization} />
+            <InteractiveVisualizer definition={visualization} initialStep={step ?? 1} />
           </div>
+          <Button asChild variant="outline">
+            <Link to="/problems" search={{ topic: visualization.topicSlug }}>
+              Practice this topic
+            </Link>
+          </Button>
         </section>
 
         {/* 1. Topic Overview */}
@@ -242,9 +242,19 @@ function VisualizationLearningPage() {
             title="Complexity Analysis"
             subtitle="Asymptotic time and space requirements"
           />
-          <div className="grid gap-3 sm:grid-cols-4">
-            <ComplexityCard label="Best Time" value={theory.complexity.timeBest} />
-            <ComplexityCard label="Average Time" value={theory.complexity.timeAverage} />
+          <div
+            className={
+              visualization.kind === "trace"
+                ? "grid gap-3 sm:grid-cols-2"
+                : "grid gap-3 sm:grid-cols-4"
+            }
+          >
+            {visualization.kind !== "trace" && (
+              <>
+                <ComplexityCard label="Best Time" value={theory.complexity.timeBest} />
+                <ComplexityCard label="Average Time" value={theory.complexity.timeAverage} />
+              </>
+            )}
             <ComplexityCard label="Worst Time" value={theory.complexity.timeWorst} />
             <ComplexityCard label="Auxiliary Space" value={theory.complexity.space} />
           </div>

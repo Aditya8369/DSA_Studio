@@ -2,6 +2,7 @@
 import { ExternalLink } from "lucide-react";
 import { DifficultyBadge } from "@/components/DifficultyBadge";
 import { PlatformBadge } from "@/components/PlatformBadge";
+import { StudioLogo } from "@/components/StudioLogo";
 import { getProblem } from "@/data/problems";
 import { shareTokenSchema } from "@/lib/sheets";
 import { getSharedSheet } from "@/lib/sheets.functions";
@@ -52,7 +53,10 @@ function SharedSheet() {
   return (
     <main className="mx-auto w-full max-w-3xl space-y-4 p-4 sm:p-8">
       <header className="rounded-xl border border-border bg-card p-5 sm:p-7">
-        <p className="text-sm font-medium text-primary">DSA Studio shared sheet</p>
+        <p className="flex items-center gap-2 text-sm font-medium text-primary">
+          <StudioLogo className="size-8 rounded-md bg-background object-contain" />
+          DSA Studio shared sheet
+        </p>
         <h1 className="mt-2 text-2xl font-bold tracking-tight [overflow-wrap:anywhere] sm:text-3xl">
           {title}
         </h1>

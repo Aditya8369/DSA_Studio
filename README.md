@@ -1,41 +1,27 @@
-# DSA Studio
+<p align="center">
+  <img src="public/favicon.png" alt="DSA Studio logo" width="112" height="112">
+</p>
 
-A practice tracker for data structures and algorithms. Follow 22 ordered topics and a supplemental graph sheet, work through curated problems, and keep bookmarks, revision flags, and notes alongside your progress. Four interactive visualizations let you step through graph traversals and sorting algorithms.
+<h1 align="center">DSA Studio</h1>
 
-[Live demo](https://dsa-studio-nine.vercel.app/) · [GitHub repository](https://github.com/KanishJebaMathewM/DSA_Studio) · [Features](#features) · [Contribute](#contributing) · [Community](#community)
+<p align="center"><strong>See the algorithm. Practice the pattern. Keep track of what you learn.</strong></p>
 
-![DSA Studio dashboard with example progress, topic summaries, and recent activity](docs/assets/readme/dashboard.webp)
+<p align="center">
+  <a href="https://dsa-studio-nine.vercel.app/">Open DSA Studio</a> ·
+  <a href="#interactive-visualizations">Explore the Visualization Lab</a> ·
+  <a href="#getting-started">Run it locally</a> ·
+  <a href="#contributing">Contribute</a>
+</p>
+
+DSA Studio brings visual lessons, 835 practice problems, and progress tracking into one browser workspace. Every one of the 23 topics has an interactive visualization. Start with a worked example, try your own input, then take the pattern into practice.
+
+![DSA Studio Visualization Lab showing a growth-rates lesson, a live operation count, and highlighted pseudocode](docs/assets/readme/visualization-lab.webp)
 
 ## See DSA Studio in action
 
-The screenshots and recordings below show the app running with sample progress in a local browser.
-
-- [Dashboard](docs/assets/readme/dashboard.webp). See your completion summary and recent activity. Search for a topic or problem from the top bar.
-- [Practice](docs/assets/readme/practice.webp). Browse topics in learning order and use search to narrow the list. Open a topic to filter its problems by difficulty, platform, or status.
-- [Topic page](docs/assets/readme/topic.webp). Open a problem on its original platform, mark it complete, or save it to revisit.
-- [Progress](docs/assets/readme/progress.webp). Review completions by topic and difficulty, and see what you solved recently.
-- [Bookmarks](docs/assets/readme/bookmarks.webp). Find problems you saved and narrow the list with the global search.
-- [Revision](docs/assets/readme/revision.webp). Revisit flagged problems and use the topic groups and filters.
-- [Visualizations](docs/assets/readme/visualizations.webp). Step through a graph traversal and see the queue, visited nodes, and traversal order update.
-- [Notes](docs/assets/readme/notes.webp). Save an approach or edge case beside the problem. The editor saves as you type.
-
-<details>
-<summary>View the practice and revision screens</summary>
-
-![Practice topics in learning order](docs/assets/readme/practice.webp)
-![Graph topic with problem filters and completion controls](docs/assets/readme/topic.webp)
-![Completion breakdown and recent progress](docs/assets/readme/progress.webp)
-![Bookmarks showing a saved graph problem and global search](docs/assets/readme/bookmarks.webp)
-![Revision queue with topic and difficulty filters](docs/assets/readme/revision.webp)
-![Breadth-first search with its active graph, queue, and traversal state](docs/assets/readme/visualizations.webp)
-![Saved notes for a graph problem](docs/assets/readme/notes.webp)
-
-</details>
-
-### Short demos
-
-- [From practice to revision](docs/assets/readme/practice-and-revision.mp4) follows one graph problem from completion and bookmarking to notes and the revision queue.
-- [Sorting and graph playback](docs/assets/readme/algorithm-playback.mp4) shows Bubble Sort comparing values and BFS exploring nodes in queue order.
+- [Practice dashboard](docs/assets/readme/dashboard.webp) · Pick up the next unsolved problem or check your progress.
+- [Practice to revision demo](docs/assets/readme/practice-and-revision.mp4) · Solve, bookmark, take notes, and revisit a problem.
+- [Algorithm playback demo](docs/assets/readme/algorithm-playback.mp4) · Watch Bubble Sort compare values and BFS explore a queue.
 
 ## Contents
 
@@ -113,31 +99,33 @@ The 23 learning entries include the 22 ordered topics below and the separate **G
 
 </details>
 
-The problem catalog also covers techniques such as merge sort, shortest paths, backtracking, dynamic programming, and range queries. The four interactive tools below have their own playback controls and input examples.
+The problem catalog also covers techniques such as merge sort, shortest paths, backtracking, dynamic programming, and range queries. Use the Visualization Lab to explore an example for each topic.
 
 ## Interactive visualizations
 
-| Algorithm                                                                          | What the player shows                                                     |
-| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| [Breadth-First Search](https://dsa-studio-nine.vercel.app/visualizations/bfs)      | Queue order, visited nodes, and the traversal from a selected start node. |
-| [Depth-First Search](https://dsa-studio-nine.vercel.app/visualizations/dfs)        | Stack-based traversal and backtracking through the graph.                 |
-| [Bubble Sort](https://dsa-studio-nine.vercel.app/visualizations/bubble-sort)       | Adjacent comparisons, swaps, and the growing sorted suffix.               |
-| [Selection Sort](https://dsa-studio-nine.vercel.app/visualizations/selection-sort) | The current minimum and the growing sorted prefix.                        |
+Every topic includes a playable lesson. The Lab supports step-by-step playback, custom inputs, shareable links for steps in the default example, and 3D controls for selected algorithms. Guided lessons keep the current explanation, operation counts or algorithm state, and active pseudocode line in view.
 
-Use the example input or enter your own. Play the steps, pause, move forward or back, and reset to start over. Each visualization includes an explanation and pseudocode.
+| Start with                                                                                          | What you can see                                                           |
+| --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| [Compare Growth Rates](https://dsa-studio-nine.vercel.app/visualizations/growth-rates)              | Double the input and compare four operation counts on a shared scale.      |
+| [Binary Search](https://dsa-studio-nine.vercel.app/visualizations/binary-search)                    | See the midpoint, the shrinking candidate range, and the comparison count. |
+| [Trie Word Lookup](https://dsa-studio-nine.vercel.app/visualizations/trie-lookup)                   | Follow shared prefixes and recognize a complete word.                      |
+| [Fenwick Tree Prefix Query](https://dsa-studio-nine.vercel.app/visualizations/fenwick-prefix-query) | Jump across disjoint ranges to sum a prefix.                               |
+
+Each lesson links to its topic in the Problem Library so you can practice the pattern you just explored.
 
 ## Architecture and project structure
 
 DSA Studio uses React 19 and TypeScript. TanStack Start and TanStack Router handle the server-rendered app and file-based routes. Vite builds the client and the Nitro server output. Tailwind CSS v4 and Radix UI provide styling and accessible controls. Supabase supplies optional GitHub sign-in and authenticated profiles.
 
-Routes read topics and problem data from `src/data/`. The problem tables, dashboard, and progress views share the progress store. It uses local browser storage for guests and an account-scoped cache with Supabase synchronization for signed-in users. Visualization definitions select a pure graph or sorting step generator, while the player controls which step is displayed.
+Routes read topics and problem data from `src/data/`. The problem tables, dashboard, and progress views share the progress store. It uses local browser storage for guests and an account-scoped cache with Supabase synchronization for signed-in users. Visualization definitions select a pure step generator, while the player controls which step is displayed.
 
 | Path                                                              | Responsibility                                                                                                             |
 | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | [`src/routes/`](src/routes/README.md)                             | Dashboard, practice, topic pages, progress, bookmarks, revision, visualization routes, login, and the protected workspace. |
 | [`src/data/`](src/data/)                                          | Problem catalogs, topic definitions, learning order, and supplemental practice.                                            |
 | [`src/components/`](src/components/)                              | App shell, problem rows, notes, authentication controls, and visualization UI.                                             |
-| [`src/lib/progress-store.ts`](src/lib/progress-store.ts)          | Progress state, browser storage, and updates across tabs.                                                                          |
+| [`src/lib/progress-store.ts`](src/lib/progress-store.ts)          | Progress state, browser storage, and updates across tabs.                                                                  |
 | [`src/lib/visualizations/`](src/lib/visualizations/)              | Visualization registry, input parsing, and step generators.                                                                |
 | [`src/lib/auth/`](src/lib/auth/)                                  | Supabase clients, sign-in flow, session handling, and profile initialization.                                              |
 | [`src/hooks/`](src/hooks/)                                        | Hooks for interactions such as visualization playback.                                                                     |

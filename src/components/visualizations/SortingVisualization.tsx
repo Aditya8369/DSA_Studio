@@ -23,7 +23,7 @@ export function SortingVisualization({
   return (
     <div className="space-y-3">
       {spatial || (
-        <div className="overflow-x-auto rounded-lg border border-border/70 bg-surface p-3">
+        <div className="visualization-stage overflow-x-auto rounded-lg border border-border/70 p-3">
           <div
             className="flex h-52 justify-center gap-1.5 sm:h-64 sm:gap-2"
             style={{ minWidth: `${step.array.length * 34}px` }}
