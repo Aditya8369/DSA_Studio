@@ -2,6 +2,10 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import {
   LayoutDashboard,
   BookOpenCheck,
+  ClipboardList,
+  Folders,
+  Tags,
+  StickyNote,
   RotateCcw,
   Bookmark,
   BarChart3,
@@ -155,6 +159,76 @@ export function AppSidebar() {
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild isActive={isActive("/study")} tooltip="Study Sessions">
+                  <Link to="/study">
+                    <ClipboardList />
+                    <span>Study Sessions</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild isActive={isActive("/revision")} tooltip="Revision">
+                  <Link to="/revision">
+                    <RotateCcw />
+                    <span>Revision</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild isActive={isActive("/notes")} tooltip="Notes Library">
+                  <Link to="/notes">
+                    <StickyNote />
+                    <span>Notes Library</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild isActive={isActive("/bookmarks")} tooltip="Bookmarks">
+                  <Link to="/bookmarks">
+                    <Bookmark />
+                    <span>Bookmarks</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  asChild
+                  isActive={
+                    pathname === "/visualizations" || pathname.startsWith("/visualizations/")
+                  }
+                  tooltip="Visualizations"
+                >
+                  <Link to="/visualizations">
+                    <GitBranch />
+                    <span>Visualizations</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild isActive={isActive("/sheets")} tooltip="My Sheets">
+                  <Link to="/sheets">
+                    <Folders />
+                    <span>My Sheets</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild isActive={isActive("/pricing")} tooltip="Pricing">
+                  <Link to="/pricing">
+                    <Tags />
+                    <span>Pricing</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild isActive={isActive("/progress")} tooltip="Progress">
+                  <Link to="/progress">
+                    <BarChart3 />
+                    <span>Progress</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
@@ -178,39 +252,6 @@ export function AppSidebar() {
                   </SidebarMenuItem>
                 );
               })}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-
-        <div className="mx-3 my-0.5 hairline-divider group-data-[collapsible=icon]:hidden" />
-
-        <SidebarGroup>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild isActive={isActive("/revision")} tooltip="Revision">
-                  <Link to="/revision">
-                    <RotateCcw />
-                    <span>Revision</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild isActive={isActive("/bookmarks")} tooltip="Bookmarks">
-                  <Link to="/bookmarks">
-                    <Bookmark />
-                    <span>Bookmarks</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild isActive={isActive("/progress")} tooltip="Progress">
-                  <Link to="/progress">
-                    <BarChart3 />
-                    <span>Progress</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>

@@ -241,3 +241,9 @@ Live OAuth, browser session management, and provider integration are tested sepa
 - Public sheet discovery
 - Share-token generation and validation APIs
 - Frontend profile management
+
+### Unlisted sheet publishing
+
+Apply `supabase/migrations/20261208120000_add_sheet_publication.sql` to the Supabase project used by the deployment. It adds the RPCs that publish, resolve, and revoke links.
+
+Publishing replaces the previous link and copies the saved title, description, and ordered catalog problem IDs into a separate snapshot. People who receive the full URL can open that snapshot without signing in. Guests cannot query a list of sheets or links. The database stores only a hash of the URL token. Copy the URL when it is issued. Publishing another URL disables the previous one.

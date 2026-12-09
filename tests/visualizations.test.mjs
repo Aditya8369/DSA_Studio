@@ -17,6 +17,7 @@ const {
   parseSortingInput,
   generateBubbleSortSteps,
   generateSelectionSortSteps,
+  generateInsertionSortSteps,
 } = await import("../src/lib/visualizations/sorting.ts");
 const {
   VISUALIZATIONS,
@@ -98,6 +99,41 @@ test("Selection sort step sequence starts unsorted and ends sorted", () => {
   assert.ok(steps.some((s) => s.comparing !== null));
 });
 
+test("Insertion sort preserves input and traces duplicates, zero and negative values", () => {
+  const input = { values: [3, -2, 0, -2, 1] };
+  const steps = generateInsertionSortSteps(input);
+  assert.deepEqual(input.values, [3, -2, 0, -2, 1]);
+  assert.deepEqual(steps[0].array, input.values);
+  assert.deepEqual(steps.at(-1).array, [-2, -2, 0, 1, 3]);
+  assert.deepEqual(steps.at(-1).sortedIndices, [0, 1, 2, 3, 4]);
+  assert.equal(
+    generateInsertionSortSteps({ values: [1, 1, 2] }).some((step) => step.swapped),
+    false,
+  );
+});
+
+test("BFS discovers nodes individually and DFS reports skipped duplicate stack entries", () => {
+  const input = {
+    start: "A",
+    edges: [
+      ["A", "B"],
+      ["A", "C"],
+      ["B", "C"],
+      ["X", "Y"],
+    ],
+  };
+  const bfs = generateBfsSteps(input);
+  const discoveries = bfs.filter((step) => step.activeEdge);
+  assert.deepEqual(
+    discoveries.map((step) => step.frontier),
+    [["B"], ["B", "C"]],
+  );
+  assert.deepEqual(bfs.at(-1).order, ["A", "B", "C"]);
+  const dfs = generateDfsSteps(input);
+  assert.deepEqual(dfs.at(-1).order, ["A", "B", "C"]);
+  assert.deepEqual(dfs.at(-1).frontier, []);
+});
+
 test("Sorting steps never mutate earlier snapshots", () => {
   const steps = generateBubbleSortSteps({ values: [3, 2, 1] });
   const snapshots = steps.map((s) => [...s.array]);
@@ -147,14 +183,14 @@ test("Registry exposes unique identifiers and topic mappings", () => {
   assert.equal(getVisualization("unknown"), undefined);
 
   assert.equal(getVisualizationsForTopic("graphs").length, 2);
-  assert.equal(getVisualizationsForTopic("sorting").length, 2);
-  assert.equal(getVisualizationsForTopic("trees").length, 0);
+  assert.equal(getVisualizationsForTopic("sorting").length, 3);
+  assert.equal(getVisualizationsForTopic("trees").length, 3);
 });
 
 test("Unsupported algorithms are not reported as visualizable", () => {
   assert.equal(isVisualizationSupported("graphs", "BFS"), true);
   assert.equal(isVisualizationSupported("sorting", "Bubble Sort"), true);
-  assert.equal(isVisualizationSupported("trees", "Inorder Traversal"), false);
+  assert.equal(isVisualizationSupported("trees", "Inorder Traversal"), true);
   assert.equal(isVisualizationSupported("graphs", "Dijkstra"), false);
 });
 
@@ -166,7 +202,44 @@ test("Revision resolves registered problem IDs and leaves other problems unsuppo
     getVisualizationForProblem("gfg-selection-sort"),
     getVisualization("selection-sort"),
   );
+  assert.equal(
+    getVisualizationForProblem("gfg-insertion-sort"),
+    getVisualization("insertion-sort"),
+  );
   assert.equal(getVisualizationForProblem("sort-an-array"), undefined);
+});
+
+test("Binary search traces found and absent targets and rejects unsorted input", () => {
+  const algorithm = getVisualization("binary-search");
+  assert.equal(algorithm.parseInput("4 | 5, 2, 4").ok, false);
+  const present = algorithm.parseInput("4 | -1, 0, 4, 9");
+  const absent = algorithm.parseInput("5 | -1, 0, 4, 9");
+  assert.equal(algorithm.generateSteps(present.input).at(-1).search.found, true);
+  const end = algorithm.generateSteps(absent.input).at(-1).search;
+  assert.equal(end.found, false);
+  assert.ok(end.left > end.right);
+});
+
+test("Tree traversals preserve left/right structure in a sparse tree", () => {
+  for (const [id, expected] of [
+    ["tree-inorder", ["B", "A", "D", "C"]],
+    ["tree-preorder", ["A", "B", "C", "D"]],
+    ["tree-postorder", ["B", "D", "C", "A"]],
+  ]) {
+    const algorithm = getVisualization(id);
+    assert.equal(algorithm.parseInput("A, -, B, C").ok, false);
+    const tree = algorithm.parseInput("A, B, C, -, -, D");
+    const end = algorithm.generateSteps(tree.input).at(-1);
+    assert.deepEqual(end.order, expected);
+    assert.deepEqual(end.frontier, []);
+  }
+});
+
+test("Monotonic stack resolves next strictly greater values", () => {
+  const algorithm = getVisualization("next-greater");
+  const steps = algorithm.generateSteps({ values: [4, 4, 2, 5, 1] });
+  assert.deepEqual(steps.at(-1).monotonic.next, [5, 5, 5, null, null]);
+  assert.deepEqual(steps[0].monotonic.next, [null, null, null, null, null]);
 });
 
 test("Every registry definition produces a usable default step sequence", () => {

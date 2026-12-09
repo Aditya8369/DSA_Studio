@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { ChevronDown, RotateCcw, Sparkles } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Button } from "@/components/ui/button";
@@ -6,6 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useStepPlayer } from "@/hooks/use-step-player";
 import { GraphVisualization } from "./GraphVisualization";
 import { SortingVisualization } from "./SortingVisualization";
+import { SpatialVisualization } from "./SpatialVisualization";
 import { VisualizationControls } from "./VisualizationControls";
 import type {
   GraphInput,
@@ -15,7 +16,14 @@ import type {
   VisualizationDefinition,
 } from "@/lib/visualizations/types";
 
-export function InteractiveVisualizer({
+export function InteractiveVisualizer(props: {
+  definition: VisualizationDefinition;
+  className?: string;
+}) {
+  return <VisualizationPlayer key={props.definition.id} {...props} />;
+}
+
+function VisualizationPlayer({
   definition,
   className = "",
 }: {
@@ -26,7 +34,9 @@ export function InteractiveVisualizer({
   const [raw, setRaw] = useState(definition.defaultValueText);
   const [error, setError] = useState<string | null>(null);
   const [speed, setSpeed] = useState(1);
+  const [view, setView] = useState<"2D" | "3D">("2D");
   const [customOpen, setCustomOpen] = useState(false);
+  const inputId = useId();
 
   const steps = useMemo(() => {
     if (definition.kind === "graph") {
@@ -45,11 +55,13 @@ export function InteractiveVisualizer({
       return;
     }
     setError(null);
+    player.reset();
     setInput(result.input);
     setCustomOpen(false);
   };
 
   const restoreDefault = () => {
+    player.reset();
     setInput(definition.defaultInput);
     setRaw(definition.defaultValueText);
     setError(null);
@@ -57,11 +69,41 @@ export function InteractiveVisualizer({
 
   return (
     <div className={`space-y-3.5 ${className}`}>
-      {/* Visual Canvas Area */}
+      <div role="group" aria-label="Visualization view" className="flex justify-end gap-1">
+        {(["2D", "3D"] as const).map((mode) => (
+          <Button
+            key={mode}
+            type="button"
+            size="sm"
+            variant={mode === view ? "secondary" : "ghost"}
+            aria-pressed={mode === view}
+            onClick={() => setView(mode)}
+          >
+            {mode}
+          </Button>
+        ))}
+      </div>
       {definition.kind === "graph" && step ? (
-        <GraphVisualization input={input as GraphInput} step={step as GraphStep} />
+        <GraphVisualization
+          input={input as GraphInput}
+          step={step as GraphStep}
+          spatial={
+            view === "3D" && (
+              <SpatialVisualization
+                scene={{ kind: "graph", input: input as GraphInput, step: step as GraphStep }}
+              />
+            )
+          }
+        />
       ) : step ? (
-        <SortingVisualization input={input as SortingInput} step={step as SortingStep} />
+        <SortingVisualization
+          step={step as SortingStep}
+          spatial={
+            view === "3D" && (
+              <SpatialVisualization scene={{ kind: "array", step: step as SortingStep }} />
+            )
+          }
+        />
       ) : null}
 
       {/* Step Explanation Status Banner */}
@@ -86,6 +128,7 @@ export function InteractiveVisualizer({
         onNext={player.next}
         onPrev={player.prev}
         onReset={player.reset}
+        onSeek={player.seek}
         onSpeedChange={setSpeed}
       />
 
@@ -104,7 +147,7 @@ export function InteractiveVisualizer({
           >
             <span className="flex items-center gap-1.5">
               <Sparkles className="h-3.5 w-3.5 text-primary" />
-              Custom input configuration
+              Custom input
             </span>
             <ChevronDown
               aria-hidden="true"
@@ -114,14 +157,11 @@ export function InteractiveVisualizer({
         </CollapsibleTrigger>
         <CollapsibleContent className="pt-3">
           <div className="space-y-2">
-            <label
-              htmlFor={`visualization-input-${definition.id}`}
-              className="text-xs font-medium text-foreground"
-            >
+            <label htmlFor={inputId} className="text-xs font-medium text-foreground">
               {definition.inputHint}
             </label>
             <Textarea
-              id={`visualization-input-${definition.id}`}
+              id={inputId}
               value={raw}
               onChange={(e) => {
                 setRaw(e.target.value);
@@ -130,11 +170,12 @@ export function InteractiveVisualizer({
               rows={3}
               className="font-mono text-xs bg-surface border-border text-foreground"
               aria-invalid={!!error}
-              aria-describedby={error ? `visualization-input-error-${definition.id}` : undefined}
+              aria-describedby={error ? `${inputId}-error` : undefined}
             />
             {error && (
               <p
-                id={`visualization-input-error-${definition.id}`}
+                id={`${inputId}-error`}
+                role="alert"
                 className="text-xs font-medium text-destructive"
               >
                 {error}

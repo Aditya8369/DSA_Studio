@@ -164,3 +164,43 @@ export function generateSelectionSortSteps(input: SortingInput): SortingStep[] {
 
   return steps;
 }
+
+export function generateInsertionSortSteps(input: SortingInput): SortingStep[] {
+  const array = [...input.values];
+  const steps: SortingStep[] = [];
+  const record = (
+    message: string,
+    sortedLength: number,
+    comparing: SortingStep["comparing"] = null,
+    swapped = false,
+  ) => {
+    steps.push({
+      array: [...array],
+      comparing,
+      swapped,
+      sortedIndices: Array.from({ length: sortedLength }, (_, index) => index),
+      message,
+    });
+  };
+
+  record("Start with the first value as a sorted prefix.", 1);
+  for (let index = 1; index < array.length; index++) {
+    const value = array[index];
+    let position = index;
+    while (position > 0) {
+      const left = array[position - 1];
+      const pair: [number, number] = [position - 1, position];
+      record(`Compare ${left} with ${value}.`, 0, pair);
+      if (left <= value) break;
+      array[position - 1] = value;
+      array[position] = left;
+      record(`Swap ${left} and ${value} to move ${value} one position left.`, 0, pair, true);
+      position--;
+    }
+    record(
+      `Place ${value} at index ${position}. Indices 0 through ${index} are in order.`,
+      index + 1,
+    );
+  }
+  return steps;
+}

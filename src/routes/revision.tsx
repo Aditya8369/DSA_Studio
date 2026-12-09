@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { ProblemTable, type ProblemTableRow } from "@/components/ProblemTable";
@@ -135,6 +135,11 @@ function RevisionPage() {
             it.
           </p>
         </div>
+        <Button asChild size="sm" variant="outline">
+          <Link to="/study" search={{ mode: "revision" }}>
+            Start a revision session
+          </Link>
+        </Button>
       </div>
       <div className="mb-4 flex flex-wrap items-center gap-2">
         {controls.map(({ label, value, onChange, options }) => (

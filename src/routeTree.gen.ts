@@ -13,13 +13,19 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as BookmarksRouteImport } from './routes/bookmarks'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as NotesRouteImport } from './routes/notes'
 import { Route as PracticeRouteImport } from './routes/practice'
+import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as ProgressRouteImport } from './routes/progress'
 import { Route as RevisionRouteImport } from './routes/revision'
+import { Route as StudyRouteImport } from './routes/study'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated.profile'
+import { Route as AuthenticatedSheetsRouteImport } from './routes/_authenticated.sheets'
 import { Route as AuthenticatedWorkspaceRouteImport } from './routes/_authenticated.workspace'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
+import { Route as STokenRouteImport } from './routes/s.$token'
 import { Route as TopicsSlugRouteImport } from './routes/topics.$slug'
+import { Route as VisualizationsIndexRouteImport } from './routes/visualizations.index'
 import { Route as VisualizationsIdRouteImport } from './routes/visualizations.$id'
 
 const IndexRoute = IndexRouteImport.update({
@@ -41,9 +47,19 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NotesRoute = NotesRouteImport.update({
+  id: '/notes',
+  path: '/notes',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PracticeRoute = PracticeRouteImport.update({
   id: '/practice',
   path: '/practice',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PricingRoute = PricingRouteImport.update({
+  id: '/pricing',
+  path: '/pricing',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProgressRoute = ProgressRouteImport.update({
@@ -56,9 +72,19 @@ const RevisionRoute = RevisionRouteImport.update({
   path: '/revision',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StudyRoute = StudyRouteImport.update({
+  id: '/study',
+  path: '/study',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedSheetsRoute = AuthenticatedSheetsRouteImport.update({
+  id: '/sheets',
+  path: '/sheets',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedWorkspaceRoute = AuthenticatedWorkspaceRouteImport.update({
@@ -71,9 +97,19 @@ const AuthCallbackRoute = AuthCallbackRouteImport.update({
   path: '/auth/callback',
   getParentRoute: () => rootRouteImport,
 } as any)
+const STokenRoute = STokenRouteImport.update({
+  id: '/s/$token',
+  path: '/s/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TopicsSlugRoute = TopicsSlugRouteImport.update({
   id: '/topics/$slug',
   path: '/topics/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VisualizationsIndexRoute = VisualizationsIndexRouteImport.update({
+  id: '/visualizations/',
+  path: '/visualizations/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VisualizationsIdRoute = VisualizationsIdRouteImport.update({
@@ -86,27 +122,39 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/bookmarks': typeof BookmarksRoute
   '/login': typeof LoginRoute
+  '/notes': typeof NotesRoute
   '/practice': typeof PracticeRoute
+  '/pricing': typeof PricingRoute
   '/progress': typeof ProgressRoute
   '/revision': typeof RevisionRoute
+  '/study': typeof StudyRoute
   '/profile': typeof AuthenticatedProfileRoute
+  '/sheets': typeof AuthenticatedSheetsRoute
   '/workspace': typeof AuthenticatedWorkspaceRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/s/$token': typeof STokenRoute
   '/topics/$slug': typeof TopicsSlugRoute
   '/visualizations/$id': typeof VisualizationsIdRoute
+  '/visualizations/': typeof VisualizationsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/bookmarks': typeof BookmarksRoute
   '/login': typeof LoginRoute
+  '/notes': typeof NotesRoute
   '/practice': typeof PracticeRoute
+  '/pricing': typeof PricingRoute
   '/progress': typeof ProgressRoute
   '/revision': typeof RevisionRoute
+  '/study': typeof StudyRoute
   '/profile': typeof AuthenticatedProfileRoute
+  '/sheets': typeof AuthenticatedSheetsRoute
   '/workspace': typeof AuthenticatedWorkspaceRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/s/$token': typeof STokenRoute
   '/topics/$slug': typeof TopicsSlugRoute
   '/visualizations/$id': typeof VisualizationsIdRoute
+  '/visualizations': typeof VisualizationsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -114,14 +162,20 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/bookmarks': typeof BookmarksRoute
   '/login': typeof LoginRoute
+  '/notes': typeof NotesRoute
   '/practice': typeof PracticeRoute
+  '/pricing': typeof PricingRoute
   '/progress': typeof ProgressRoute
   '/revision': typeof RevisionRoute
+  '/study': typeof StudyRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
+  '/_authenticated/sheets': typeof AuthenticatedSheetsRoute
   '/_authenticated/workspace': typeof AuthenticatedWorkspaceRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/s/$token': typeof STokenRoute
   '/topics/$slug': typeof TopicsSlugRoute
   '/visualizations/$id': typeof VisualizationsIdRoute
+  '/visualizations/': typeof VisualizationsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -129,41 +183,59 @@ export interface FileRouteTypes {
     | '/'
     | '/bookmarks'
     | '/login'
+    | '/notes'
     | '/practice'
+    | '/pricing'
     | '/progress'
     | '/revision'
+    | '/study'
     | '/profile'
+    | '/sheets'
     | '/workspace'
     | '/auth/callback'
+    | '/s/$token'
     | '/topics/$slug'
     | '/visualizations/$id'
+    | '/visualizations/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/bookmarks'
     | '/login'
+    | '/notes'
     | '/practice'
+    | '/pricing'
     | '/progress'
     | '/revision'
+    | '/study'
     | '/profile'
+    | '/sheets'
     | '/workspace'
     | '/auth/callback'
+    | '/s/$token'
     | '/topics/$slug'
     | '/visualizations/$id'
+    | '/visualizations'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/bookmarks'
     | '/login'
+    | '/notes'
     | '/practice'
+    | '/pricing'
     | '/progress'
     | '/revision'
+    | '/study'
     | '/_authenticated/profile'
+    | '/_authenticated/sheets'
     | '/_authenticated/workspace'
     | '/auth/callback'
+    | '/s/$token'
     | '/topics/$slug'
     | '/visualizations/$id'
+    | '/visualizations/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -171,12 +243,17 @@ export interface RootRouteChildren {
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
   BookmarksRoute: typeof BookmarksRoute
   LoginRoute: typeof LoginRoute
+  NotesRoute: typeof NotesRoute
   PracticeRoute: typeof PracticeRoute
+  PricingRoute: typeof PricingRoute
   ProgressRoute: typeof ProgressRoute
   RevisionRoute: typeof RevisionRoute
+  StudyRoute: typeof StudyRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
+  STokenRoute: typeof STokenRoute
   TopicsSlugRoute: typeof TopicsSlugRoute
   VisualizationsIdRoute: typeof VisualizationsIdRoute
+  VisualizationsIndexRoute: typeof VisualizationsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -209,11 +286,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/notes': {
+      id: '/notes'
+      path: '/notes'
+      fullPath: '/notes'
+      preLoaderRoute: typeof NotesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/practice': {
       id: '/practice'
       path: '/practice'
       fullPath: '/practice'
       preLoaderRoute: typeof PracticeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pricing': {
+      id: '/pricing'
+      path: '/pricing'
+      fullPath: '/pricing'
+      preLoaderRoute: typeof PricingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/progress': {
@@ -230,11 +321,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RevisionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/study': {
+      id: '/study'
+      path: '/study'
+      fullPath: '/study'
+      preLoaderRoute: typeof StudyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/profile': {
       id: '/_authenticated/profile'
       path: '/profile'
       fullPath: '/profile'
       preLoaderRoute: typeof AuthenticatedProfileRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/sheets': {
+      id: '/_authenticated/sheets'
+      path: '/sheets'
+      fullPath: '/sheets'
+      preLoaderRoute: typeof AuthenticatedSheetsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/workspace': {
@@ -251,11 +356,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/s/$token': {
+      id: '/s/$token'
+      path: '/s/$token'
+      fullPath: '/s/$token'
+      preLoaderRoute: typeof STokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/topics/$slug': {
       id: '/topics/$slug'
       path: '/topics/$slug'
       fullPath: '/topics/$slug'
       preLoaderRoute: typeof TopicsSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/visualizations/': {
+      id: '/visualizations/'
+      path: '/visualizations'
+      fullPath: '/visualizations/'
+      preLoaderRoute: typeof VisualizationsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/visualizations/$id': {
@@ -270,11 +389,13 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteChildren {
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
+  AuthenticatedSheetsRoute: typeof AuthenticatedSheetsRoute
   AuthenticatedWorkspaceRoute: typeof AuthenticatedWorkspaceRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
+  AuthenticatedSheetsRoute: AuthenticatedSheetsRoute,
   AuthenticatedWorkspaceRoute: AuthenticatedWorkspaceRoute,
 }
 
@@ -287,12 +408,17 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
   BookmarksRoute: BookmarksRoute,
   LoginRoute: LoginRoute,
+  NotesRoute: NotesRoute,
   PracticeRoute: PracticeRoute,
+  PricingRoute: PricingRoute,
   ProgressRoute: ProgressRoute,
   RevisionRoute: RevisionRoute,
+  StudyRoute: StudyRoute,
   AuthCallbackRoute: AuthCallbackRoute,
+  STokenRoute: STokenRoute,
   TopicsSlugRoute: TopicsSlugRoute,
   VisualizationsIdRoute: VisualizationsIdRoute,
+  VisualizationsIndexRoute: VisualizationsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

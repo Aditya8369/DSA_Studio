@@ -360,7 +360,7 @@ export function getEntry(id: string): ProgressEntry {
 }
 
 export function hasNotes(notes: string | undefined): boolean {
-  return !!notes && notes.trim() !== "";
+  return typeof notes === "string" && notes.trim() !== "";
 }
 
 export function getAllProgress(): ProgressMap {
@@ -533,6 +533,18 @@ export function useProgressActions() {
         }));
       },
 
+      markCompleted(id: string): void {
+        apply(id, (entry) => ({
+          completed: true,
+          completedAt: entry.completedAt ?? new Date().toISOString(),
+        }));
+      },
+      flagForRevision(id: string): void {
+        apply(id, { needsRevision: true });
+      },
+      markReviewed(id: string): void {
+        apply(id, { needsRevision: false, lastRevisedAt: new Date().toISOString() });
+      },
       setNotes(id: string, notes: string): void {
         if (!ready) return;
 

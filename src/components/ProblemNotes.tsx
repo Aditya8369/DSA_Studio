@@ -10,6 +10,16 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { createDraft, editDraft, isDirty, syncDraft } from "@/lib/notes-draft";
 import {
   hasNotes,
@@ -25,7 +35,8 @@ const MAX_LENGTH = 2000;
 // Keeps a local draft and saves it after a short pause in typing, and
 // once more on unmount (panel closed) so the last keystrokes aren't lost.
 function NotesEditor({ problemId, autoFocus }: { problemId: string; autoFocus?: boolean }) {
-  const saved = useProgressEntry(problemId).notes ?? "";
+  const notes = useProgressEntry(problemId).notes;
+  const saved = typeof notes === "string" ? notes : "";
   const { setNotes } = useProgressActions();
   const { owner } = useProgressAccess();
   const [stored, setStored] = useState(() => createDraft(saved));
@@ -161,6 +172,44 @@ function ProblemNotesControl({
     </Popover>
   );
 }
+export function ProblemNotesDialog({
+  problemId,
+  problemTitle,
+  open,
+  onOpenChange,
+  restoreFocus,
+}: {
+  problemId: string;
+  problemTitle: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  restoreFocus: () => void;
+}) {
+  const { owner } = useProgressAccess();
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        className="max-h-[85dvh] overflow-y-auto"
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          restoreFocus();
+        }}
+      >
+        <DialogHeader>
+          <DialogTitle className="[overflow-wrap:anywhere]">{problemTitle}</DialogTitle>
+          <DialogDescription>Your notes are saved automatically.</DialogDescription>
+        </DialogHeader>
+        {open && <NotesEditor key={`${owner}:${problemId}`} problemId={problemId} autoFocus />}
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button type="button">Done</Button>
+          </DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export function ProblemNotes(props: {
   problemId: string;
   problemTitle: string;
