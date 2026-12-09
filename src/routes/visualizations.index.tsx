@@ -1,5 +1,14 @@
 ﻿import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, BarChart3, Layers, Network, Search, TreePine } from "lucide-react";
+import {
+  ArrowRight,
+  BarChart3,
+  ChartNoAxesColumn,
+  Layers,
+  MoveHorizontal,
+  Network,
+  Search,
+  TreePine,
+} from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { VISUALIZATIONS } from "@/lib/visualizations/registry";
 
@@ -9,7 +18,8 @@ export const Route = createFileRoute("/visualizations/")({
       { title: "Visualizations — DSA Studio" },
       {
         name: "description",
-        content: "Explore graph, tree, search, stack, and sorting algorithms in 2D and 3D.",
+        content:
+          "Explore graph, tree, search, stack, sorting, two-pointer, and dynamic programming algorithms in 2D and 3D.",
       },
     ],
   }),
@@ -22,6 +32,8 @@ const groups = [
   { topic: "sorting", title: "Sorting", icon: BarChart3 },
   { topic: "binary-search", title: "Binary search", icon: Search },
   { topic: "stack-queue", title: "Stacks", icon: Layers },
+  { topic: "two-pointers", title: "Two pointers", icon: MoveHorizontal },
+  { topic: "dynamic-programming", title: "Dynamic programming", icon: ChartNoAxesColumn },
 ] as const;
 
 function VisualizationsPage() {
@@ -37,9 +49,20 @@ function VisualizationsPage() {
             algorithm responds.
           </p>
         </header>
+        <nav aria-label="Visualization topics" className="flex flex-wrap gap-2">
+          {groups.map(({ topic, title }) => (
+            <a
+              key={topic}
+              href={`#${topic}`}
+              className="rounded-full border border-border bg-card px-3 py-1.5 text-sm font-medium text-muted-foreground hover:border-primary/50 hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              {title}
+            </a>
+          ))}
+        </nav>
         {groups.map(({ topic, title, icon: Icon }) => (
           <section key={topic} aria-labelledby={topic} className="space-y-3">
-            <h2 id={topic} className="flex items-center gap-2 text-lg font-semibold">
+            <h2 id={topic} className="flex scroll-mt-24 items-center gap-2 text-lg font-semibold">
               <Icon className="size-5 text-primary" aria-hidden="true" />
               {title}
             </h2>

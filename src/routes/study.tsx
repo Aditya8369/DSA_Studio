@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { DifficultyBadge } from "@/components/DifficultyBadge";
+import { FocusTimer } from "@/components/FocusTimer";
 import { PlatformBadge } from "@/components/PlatformBadge";
 import { ProblemNotesDialog } from "@/components/ProblemNotes";
 import { ProgressBar } from "@/components/ProgressBar";
@@ -84,6 +85,7 @@ function StudyPage() {
             </p>
           }
         >
+          <FocusTimer key={owner} owner={owner} />
           <StudyWorkspace key={`${owner}:${mode ?? ""}`} owner={owner} initialMode={mode} />
         </ClientOnly>
       </div>
@@ -107,6 +109,7 @@ function StudyWorkspace({ owner, initialMode }: { owner: string; initialMode?: S
     [ready, session, options, progress],
   );
   const current = session?.items.find((item) => item.status === "queued");
+  const position = session && current ? session.items.indexOf(current) + 1 : 0;
   const problem = current ? getProblem(current.problemId) : undefined;
   const visualizer = current ? getVisualizationForProblem(current.problemId) : undefined;
 
@@ -255,6 +258,9 @@ function StudyWorkspace({ owner, initialMode }: { owner: string; initialMode?: S
           {current && problem ? (
             <section className={`${panelClass} space-y-4`} aria-labelledby="study-current">
               <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-medium tabular-nums text-muted-foreground">
+                  Problem {position} of {session.items.length}
+                </span>
                 <DifficultyBadge difficulty={problem.difficulty} />
                 <PlatformBadge platform={problem.platform} />
                 <span className="text-xs font-medium text-muted-foreground">
@@ -351,6 +357,11 @@ function StudyWorkspace({ owner, initialMode }: { owner: string; initialMode?: S
               <Button type="button" onClick={() => save(null)}>
                 Plan another session <ArrowRight aria-hidden="true" />
               </Button>
+              {session.mode === "sheet" && (
+                <Button asChild variant="ghost" className="sm:ml-2">
+                  <Link to="/sheets">Return to My Sheets</Link>
+                </Button>
+              )}
             </section>
           )}
 
@@ -360,7 +371,9 @@ function StudyWorkspace({ owner, initialMode }: { owner: string; initialMode?: S
                 <h2 id="study-queue" className="text-base font-semibold">
                   Session queue
                 </h2>
-                <p className="text-xs text-muted-foreground">{modeLabels[session.mode]}</p>
+                <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
+                  {session.mode === "sheet" ? session.sheetTitle : modeLabels[session.mode]}
+                </p>
               </div>
               <span role="status" className="text-xs tabular-nums text-muted-foreground">
                 {solved + reviewed + skipped} of {session.items.length} finished
@@ -370,7 +383,14 @@ function StudyWorkspace({ owner, initialMode }: { owner: string; initialMode?: S
               value={((solved + reviewed + skipped) / session.items.length) * 100}
               label="Session progress"
             />
-            <ol className="divide-y divide-border/70">
+            <ol
+              tabIndex={session.items.length > 8 ? 0 : undefined}
+              className={
+                session.items.length > 8
+                  ? "max-h-80 divide-y divide-border/70 overflow-y-auto"
+                  : "divide-y divide-border/70"
+              }
+            >
               {session.items.map((item) => (
                 <li
                   key={item.problemId}

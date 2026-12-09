@@ -1,8 +1,9 @@
-﻿import { useState, type FormEvent } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+﻿import { useRef, useState, type FormEvent } from "react";
+import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import {
   ArrowDown,
   ArrowUp,
+  BookOpenCheck,
   ExternalLink,
   Link2,
   ListPlus,
@@ -12,18 +13,74 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { DifficultyBadge } from "@/components/DifficultyBadge";
 import { getProblem, UNIQUE_PROBLEM_IDS } from "@/data/problems";
 import { listSheets, publishSheet, revokeSheet, saveSheet } from "@/lib/sheets.functions";
 import { MAX_SHEET_PROBLEMS, sheetAlias, type SavedSheet } from "@/lib/sheets";
+import { useProgress, useProgressAccess } from "@/lib/progress-store";
+import {
+  buildSheetStudySession,
+  loadStudySession,
+  storeStudySession,
+  type StudySession,
+} from "@/lib/study-session";
 
 export const Route = createFileRoute("/_authenticated/sheets")({
   loader: () => listSheets(),
   head: () => ({ meta: [{ title: "My Sheets | DSA Studio" }] }),
   component: SheetsPage,
+  pendingComponent: SheetPending,
+  errorComponent: SheetUnavailable,
 });
+
+function SheetPending() {
+  return (
+    <AppShell title="My Sheets">
+      <div className="mx-auto w-full max-w-6xl space-y-4" aria-busy="true">
+        <p role="status" className="text-sm text-muted-foreground">
+          Loading your saved sheets…
+        </p>
+        <div
+          aria-hidden="true"
+          className="grid gap-4 lg:grid-cols-[minmax(13rem,1fr)_minmax(0,3fr)]"
+        >
+          <Skeleton className="h-28 rounded-xl" />
+          <Skeleton className="h-64 rounded-xl" />
+        </div>
+      </div>
+    </AppShell>
+  );
+}
+
+function SheetUnavailable() {
+  const router = useRouter();
+  return (
+    <AppShell title="My Sheets">
+      <section className="mx-auto w-full max-w-6xl space-y-3 rounded-xl border border-border bg-card p-5 sm:p-7">
+        <h1 className="text-xl font-semibold">Couldn’t load your sheets</h1>
+        <p className="text-sm text-muted-foreground">
+          Try refreshing the list. Your saved sheets are kept in your account.
+        </p>
+        <Button type="button" variant="outline" onClick={() => void router.invalidate()}>
+          Retry loading sheets
+        </Button>
+      </section>
+    </AppShell>
+  );
+}
 
 function SheetsPage() {
   const data = Route.useLoaderData();
@@ -115,6 +172,13 @@ function SheetEditor({
   onDirty: (dirty: boolean) => void;
   onBusy: (busy: boolean) => void;
 }) {
+  const navigate = useNavigate();
+  const progress = useProgress();
+  const { owner, ready } = useProgressAccess();
+  const { user } = Route.useRouteContext();
+  const studyTrigger = useRef<HTMLButtonElement>(null);
+  const canUseAccountProgress = ready && owner === `account:${user.id}`;
+  const [pendingStudy, setPendingStudy] = useState<StudySession | null>(null);
   const [title, setTitle] = useState(sheet?.title ?? "");
   const [description, setDescription] = useState(sheet?.description ?? "");
   const [ids, setIds] = useState(sheet?.problemIds ?? []);
@@ -176,6 +240,31 @@ function SheetEditor({
       setDescription(result.description);
       setFeedback("Draft saved.");
     });
+  }
+
+  function openStudySession(session: StudySession) {
+    if (!canUseAccountProgress) return;
+    if (!storeStudySession(owner, session)) {
+      setError("This browser could not store the study session. Allow site storage and try again.");
+      return;
+    }
+    void navigate({ to: "/study", search: {} });
+  }
+
+  function study() {
+    if (!sheet || dirty || !canUseAccountProgress) return;
+    setError("");
+    setFeedback("");
+    const next = buildSheetStudySession(sheet, progress);
+    if (!next) {
+      setError("This sheet has no available problems to study.");
+      return;
+    }
+    if (loadStudySession(owner)?.items.some((item) => item.status === "queued")) {
+      setPendingStudy(next);
+      return;
+    }
+    openStudySession(next);
   }
 
   function publish() {
@@ -338,6 +427,60 @@ function SheetEditor({
         </Button>
       </form>
 
+      <section aria-labelledby="sheet-study" className="space-y-3 border-t border-border pt-4">
+        <h2 id="sheet-study" className="text-lg font-semibold">
+          Practice this sheet
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          {!sheet || !ids.length
+            ? "Save a draft with at least one problem to start."
+            : dirty
+              ? "Save your changes to practice the updated sheet."
+              : !canUseAccountProgress
+                ? "Study sessions are available once your progress loads."
+                : "Work through the saved order. Already solved problems come up for review."}
+        </p>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={busy || !sheet || dirty || !canUseAccountProgress || !ids.length}
+          ref={studyTrigger}
+          onClick={study}
+        >
+          <BookOpenCheck aria-hidden="true" /> Study this sheet
+        </Button>
+      </section>
+      <AlertDialog
+        open={pendingStudy !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingStudy(null);
+        }}
+      >
+        <AlertDialogContent
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            studyTrigger.current?.focus();
+          }}
+        >
+          <AlertDialogHeader>
+            <AlertDialogTitle>Replace the current study session?</AlertDialogTitle>
+            <AlertDialogDescription>
+              You have unfinished problems in this tab’s queue. Your saved solves, notes, and
+              revision flags stay in your progress.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep current session</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (pendingStudy) openStudySession(pendingStudy);
+              }}
+            >
+              Study this sheet
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <section aria-label="Share sheet" className="space-y-3 border-t border-border pt-4">
         <h2 className="text-lg font-semibold">Share by link</h2>
         <p className="text-sm text-muted-foreground">

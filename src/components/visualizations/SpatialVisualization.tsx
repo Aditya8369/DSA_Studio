@@ -1,19 +1,38 @@
-﻿import { useEffect, useRef, useState } from "react";
+﻿import {
+  useEffect,
+  useId,
+  useRef,
+  type Dispatch,
+  type PointerEvent,
+  type SetStateAction,
+} from "react";
+import {
+  DEFAULT_SCENE_CAMERA,
+  ORBIT_LIMITS,
+  orbitCamera,
+  type SceneCamera,
+} from "@/lib/visualizations/camera";
 import { graphNodes } from "@/lib/visualizations/graph";
 import { treeLevel } from "@/lib/visualizations/tree";
-import { arrayMark } from "@/lib/visualizations/array-mark";
+import { arrayLegend, arrayMark } from "@/lib/visualizations/array-mark";
 import type { GraphInput, GraphStep, SortingStep } from "@/lib/visualizations/types";
 
 type Scene =
   { kind: "graph"; input: GraphInput; step: GraphStep } | { kind: "array"; step: SortingStep };
 type Point = [x: number, y: number, z: number];
 
+const arrayPalette = {
+  ordinary: ["#c4b5fd", "#7c68d7", "#312e81"],
+  compared: ["#fbbf24", "#d97706", "#78350f"],
+  swapped: ["#60a5fa", "#2563eb", "#172554"],
+  complete: ["#6ee7b7", "#059669", "#064e3b"],
+  outside: ["#475569", "#334155", "#1e293b"],
+  pending: ["#7dd3fc", "#0369a1", "#0c4a6e"],
+};
+
 const WIDTH = 680;
 const HEIGHT = 270;
-const defaultYaw = -22;
-const defaultPitch = 17;
-
-function getProjection(yaw: number, pitch: number) {
+function getProjection({ yaw, pitch, zoom }: SceneCamera) {
   const turn = (yaw * Math.PI) / 180;
   const tilt = (pitch * Math.PI) / 180;
   return ([x, y, z]: Point) => {
@@ -21,17 +40,44 @@ function getProjection(yaw: number, pitch: number) {
     const rotatedDepth = x * Math.sin(turn) + z * Math.cos(turn);
     const vertical = y * Math.cos(tilt) - rotatedDepth * Math.sin(tilt);
     const depth = y * Math.sin(tilt) + rotatedDepth * Math.cos(tilt);
-    const factor = 950 / (950 - depth);
+    const factor = (950 / (950 - depth)) * (zoom / 100);
     return { x: WIDTH / 2 + horizontal * factor, y: HEIGHT / 2 - vertical * factor, depth, factor };
   };
 }
 
 type Projection = ReturnType<typeof getProjection>;
 
-export function SpatialVisualization({ scene }: { scene: Scene }) {
-  const [yaw, setYaw] = useState(defaultYaw);
-  const [pitch, setPitch] = useState(defaultPitch);
+export function SpatialVisualization({
+  scene,
+  camera,
+  setCamera,
+}: {
+  scene: Scene;
+  camera: SceneCamera;
+  setCamera: Dispatch<SetStateAction<SceneCamera>>;
+}) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const capture = useRef<{ id: number; x: number; y: number } | null>(null);
+  const instructionsId = useId();
+
+  function startDrag(event: PointerEvent<HTMLCanvasElement>) {
+    if (!event.isPrimary || event.button !== 0) return;
+    capture.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function moveDrag(event: PointerEvent<HTMLCanvasElement>) {
+    const drag = capture.current;
+    if (!drag || drag.id !== event.pointerId) return;
+    const dx = (event.clientX - drag.x) * 0.65;
+    const dy = event.pointerType === "touch" ? 0 : (event.clientY - drag.y) * 0.45;
+    capture.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    setCamera((previous) => orbitCamera(previous, dx, dy));
+  }
+
+  function releaseDrag(event: PointerEvent<HTMLCanvasElement>) {
+    if (capture.current?.id === event.pointerId) capture.current = null;
+  }
   const legend =
     scene.kind === "graph"
       ? [
@@ -40,35 +86,28 @@ export function SpatialVisualization({ scene }: { scene: Scene }) {
           ["Frontier", "#a78bfa"],
           ["Unvisited", "#475569"],
         ]
-      : scene.step.search
-        ? [
-            ["In range", "#7c68d7"],
-            ["Outside range", "#334155"],
-            ["Midpoint", "#d97706"],
-            ["Found", "#059669"],
-          ]
-        : scene.step.monotonic
-          ? [
-              ["Current", "#d97706"],
-              ["Stack", "#0369a1"],
-              ["Resolved", "#059669"],
-            ]
-          : [
-              ["Unsorted", "#7c68d7"],
-              ["Comparing", "#d97706"],
-              ["Swapped", "#2563eb"],
-              ["Sorted", "#059669"],
-            ];
+      : arrayLegend(scene.step).map(([mark, label]) => [label, arrayPalette[mark][1]]);
 
   useEffect(() => {
     const canvas = ref.current;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
-    const project = getProjection(yaw, pitch);
+    const resolution = Math.min(2, window.devicePixelRatio || 1);
+    const width = Math.round(WIDTH * resolution);
+    const height = Math.round(HEIGHT * resolution);
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
+    ctx.setTransform(width / WIDTH, 0, 0, height / HEIGHT, 0, 0);
+    const project = getProjection(camera);
     ctx.clearRect(0, 0, WIDTH, HEIGHT);
+    drawGrid(
+      ctx,
+      project,
+      scene.kind === "array" && !scene.step.array.some((value) => value < 0) ? -62 : -120,
+    );
     if (scene.kind === "array") drawArray(ctx, project, scene.step);
     else drawGraph(ctx, project, scene.input, scene.step);
-  }, [scene, yaw, pitch]);
+  }, [scene, camera]);
 
   return (
     <div className="rounded-lg border border-border bg-slate-950 p-2.5 text-slate-100 sm:p-3">
@@ -76,12 +115,21 @@ export function SpatialVisualization({ scene }: { scene: Scene }) {
         ref={ref}
         width={WIDTH}
         height={HEIGHT}
-        className="mx-auto block h-auto min-h-36 w-full max-w-[680px] object-contain"
+        className="mx-auto block h-auto min-h-36 w-full max-w-[680px] cursor-grab touch-pan-y object-contain active:cursor-grabbing"
+        aria-describedby={instructionsId}
+        onPointerDown={startDrag}
+        onPointerMove={moveDrag}
+        onPointerUp={releaseDrag}
+        onPointerCancel={releaseDrag}
+        onLostPointerCapture={releaseDrag}
         role="img"
         aria-label={`3D view. ${scene.step.message}`}
       >
         {scene.step.message}
       </canvas>
+      <p id={instructionsId} className="mb-2 text-center text-xs text-slate-300">
+        Drag to orbit, or adjust the view with the controls.
+      </p>
       <ul
         className="mb-2 flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs text-slate-200"
         aria-label="3D visual legend"
@@ -102,10 +150,11 @@ export function SpatialVisualization({ scene }: { scene: Scene }) {
           Rotate{" "}
           <input
             type="range"
-            min={-65}
-            max={65}
-            value={yaw}
-            onChange={(e) => setYaw(e.target.valueAsNumber)}
+            min={ORBIT_LIMITS.minYaw}
+            max={ORBIT_LIMITS.maxYaw}
+            value={Math.round(camera.yaw)}
+            aria-valuetext={String(Math.round(camera.yaw)) + " degrees"}
+            onChange={(e) => setCamera({ ...camera, yaw: e.target.valueAsNumber })}
             className="w-20 accent-sky-400"
           />
         </label>
@@ -113,26 +162,56 @@ export function SpatialVisualization({ scene }: { scene: Scene }) {
           Tilt{" "}
           <input
             type="range"
-            min={-40}
-            max={40}
-            value={pitch}
-            onChange={(e) => setPitch(e.target.valueAsNumber)}
+            min={ORBIT_LIMITS.minPitch}
+            max={ORBIT_LIMITS.maxPitch}
+            value={Math.round(camera.pitch)}
+            aria-valuetext={String(Math.round(camera.pitch)) + " degrees"}
+            onChange={(e) => setCamera({ ...camera, pitch: e.target.valueAsNumber })}
             className="w-20 accent-sky-400"
+          />
+        </label>
+        <label className="flex items-center gap-2 text-xs">
+          Zoom
+          <input
+            type="range"
+            min={ORBIT_LIMITS.minZoom}
+            max={ORBIT_LIMITS.maxZoom}
+            step={5}
+            value={camera.zoom}
+            aria-valuetext={String(camera.zoom) + "%"}
+            className="w-20 accent-sky-400"
+            onChange={(e) => setCamera({ ...camera, zoom: e.target.valueAsNumber })}
           />
         </label>
         <button
           type="button"
           className="rounded px-2 py-1 text-xs text-sky-200 hover:bg-slate-800 focus-visible:outline-2"
-          onClick={() => {
-            setYaw(defaultYaw);
-            setPitch(defaultPitch);
-          }}
+          onClick={() => setCamera(DEFAULT_SCENE_CAMERA)}
         >
           Reset view
         </button>
       </div>
     </div>
   );
+}
+
+function drawGrid(ctx: CanvasRenderingContext2D, project: Projection, floor: number) {
+  ctx.strokeStyle = "#26344a";
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  for (let x = -240; x <= 240; x += 48) {
+    const front = project([x, floor, -116]);
+    const back = project([x, floor, 116]);
+    ctx.moveTo(front.x, front.y);
+    ctx.lineTo(back.x, back.y);
+  }
+  for (let z = -96; z <= 96; z += 32) {
+    const left = project([-260, floor, z]);
+    const right = project([260, floor, z]);
+    ctx.moveTo(left.x, left.y);
+    ctx.lineTo(right.x, right.y);
+  }
+  ctx.stroke();
 }
 
 function drawArray(ctx: CanvasRenderingContext2D, project: Projection, step: SortingStep) {
@@ -156,14 +235,7 @@ function drawArray(ctx: CanvasRenderingContext2D, project: Projection, step: Sor
       [x + width, top, z],
       [x - width, top, z],
     ];
-    const palette = {
-      ordinary: ["#c4b5fd", "#7c68d7", "#312e81"],
-      compared: ["#fbbf24", "#d97706", "#78350f"],
-      swapped: ["#60a5fa", "#2563eb", "#172554"],
-      complete: ["#6ee7b7", "#059669", "#064e3b"],
-      outside: ["#475569", "#334155", "#1e293b"],
-      pending: ["#7dd3fc", "#0369a1", "#0c4a6e"],
-    }[arrayMark(step, index)];
+    const palette = arrayPalette[arrayMark(step, index)];
     return { x, base, z, value, vertices, palette };
   });
 
