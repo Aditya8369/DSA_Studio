@@ -11,7 +11,9 @@ same player to show those steps.
 2. Write a pure `trace(raw): TraceStep[]` function alongside the other
    [trace generators](../src/lib/visualizations/trace-steps.ts). Emit a
    `title`, `message`, one-based pseudocode `line` and `lanes` for each
-   step. Use `frame()` and `lane()` for snapshots; do not mutate old steps.
+   step. Return at least one step for every valid input; reject invalid inputs
+   with `invalid(message)`. Use `frame()` and `lane()` for snapshots; do
+   not mutate old steps.
 3. Add one entry to [`TRACE_VISUALIZATIONS`](../src/lib/visualizations/trace-registry.ts):
    - **Identity:** a globally unique `id`, the existing `topicSlug`, and a `name`.
    - **Input:** a valid default string in `input`, its bounds and format in
@@ -21,15 +23,18 @@ same player to show those steps.
      suffix in `reference` (for example, `Euclidean_algorithm`).
 4. The registry's `defineLesson()` builds the parsed default, theory and
    player hooks. `registry.ts` already includes these trace lessons; matching
-   `topicSlug` is all you need for the topic page.
+   `topicSlug` is all you need for the topic page. For a lesson under
+   `graphs`, `sorting`, or `trees`, update that topic’s exact count in
+   [`tests/visualizations.test.mjs`](../tests/visualizations.test.mjs).
 
 The registry rejects raw input over 200 characters. Your generator still needs
 its own limits **before** tracing: bound the count and magnitude of values, or
 the maximum size of any structure you build. Reuse parsers like `integers()`
 (whole numbers from −999 to 999, with configurable item counts) and call
 `invalid(message)` for lesson-specific invalid values. This gives the player a
-useful input error rather than an exception. Prefer at least three steps in the
-default trace, since it also supplies the example walkthrough.
+useful input error rather than an exception. The default trace must have at
+least three steps: it supplies the example walkthrough, which is tested
+for a minimum of three steps.
 
 ## Example: the Euclidean algorithm
 
