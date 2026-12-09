@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { ClientOnly, createFileRoute, Link } from "@tanstack/react-router";
 import { Download, RotateCcw, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
+import { ListPageSkeleton } from "@/components/LoadingSkeletons";
 import { ProgressBar } from "@/components/ProgressBar";
 import { Button } from "@/components/ui/button";
 import {
@@ -37,7 +38,17 @@ export const Route = createFileRoute("/progress")({
       { property: "og:description", content: "Detailed DSA practice progress overview." },
     ],
   }),
-  component: ProgressPage,
+  component: () => (
+    <ClientOnly
+      fallback={
+        <AppShell title="Progress">
+          <ListPageSkeleton />
+        </AppShell>
+      }
+    >
+      <ProgressPage />
+    </ClientOnly>
+  ),
 });
 
 function topicStats(slug: string, progress: ReturnType<typeof useProgress>) {
@@ -211,7 +222,7 @@ function ProgressPage() {
                   className="h-8 rounded-md border border-input bg-background px-2 text-xs"
                 >
                   <option value="merge">Merge</option>
-                  <option value="replace">Replace</option>
+                  <option value="replace">Replace local progress</option>
                 </select>
                 <input
                   ref={importInput}
