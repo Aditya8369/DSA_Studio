@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { createContext, useContext, useMemo, useSyncExternalStore } from "react";
 
 import type { BrowserProgressRepository } from "./progress/browser-repository";
@@ -12,6 +13,24 @@ export interface ProgressEntry {
 }
 
 export type ProgressMap = Record<string, ProgressEntry>;
+
+const exportEntrySchema = z.object({
+  completed: z.boolean(),
+  needsRevision: z.boolean(),
+  bookmarked: z.boolean(),
+  notes: z.string(),
+  completedAt: z.string().nullable(),
+  lastRevisedAt: z.string().nullable(),
+});
+
+const exportProblemIdSchema = z
+  .string()
+  .refine((id) => id.trim() !== "" && !id.includes("\0") && !Object.hasOwn(Object.prototype, id));
+
+export const progressExportSchema = z.object({
+  version: z.literal(1),
+  progress: z.record(exportProblemIdSchema, exportEntrySchema),
+});
 
 export const STORAGE_KEY = "dsa-sheet-progress-v1";
 
@@ -437,6 +456,23 @@ export const progressRepo = {
 
   setNotes(id: string, notes: string): void {
     update(id, { notes });
+  },
+
+  importProgress(imported: ProgressMap, mode: "merge" | "replace"): boolean {
+    if (cloudRepository()) return false;
+
+    if (mode === "replace") {
+      pending.clear();
+      pendingReset = true;
+    }
+    // Apply these entries to the latest guest snapshot after acquiring the lock.
+    for (const [id, entry] of Object.entries(imported)) {
+      pending.set(id, entry);
+    }
+    view = null;
+    notify();
+    scheduleCommit();
+    return true;
   },
 
   resetAll(): void {
