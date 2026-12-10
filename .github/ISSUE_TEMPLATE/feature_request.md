@@ -2,7 +2,7 @@
 name: "🚀 Feature Request"
 about: "Suggest a new feature or capability for this project"
 title: "[Feature]: "
-labels: ["enhancement", "feature"]
+labels: ["feature"]
 assignees: ""
 ---
 

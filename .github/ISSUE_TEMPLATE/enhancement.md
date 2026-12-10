@@ -10,10 +10,10 @@ assignees: ""
 Describe how the existing feature or workflow currently works.
 
 ## Proposed Improvement
-Explain what should be improved and how it should behave instead [0.6.2, 0.6.9].
+Explain what should be improved and how it should behave instead.
 
 ## Why This Matters
-How does this benefit users, contributors, or maintainability [0.6.2, 0.6.9]?
+How does this benefit users, contributors, or maintainability?
 
 ## Additional Context
-Include links, notes, or examples if helpful [0.6.2].
+Include links, notes, or examples if helpful.
