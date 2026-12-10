@@ -14,6 +14,7 @@ import {
 } from "@/lib/visualizations/camera";
 import { graphNodes } from "@/lib/visualizations/graph";
 import { treeLevel } from "@/lib/visualizations/tree";
+import { useTheme } from "@/lib/theme";
 import { arrayLegend, arrayMark } from "@/lib/visualizations/array-mark";
 import type { GraphInput, GraphStep, SortingStep } from "@/lib/visualizations/types";
 
@@ -21,14 +22,27 @@ type Scene =
   { kind: "graph"; input: GraphInput; step: GraphStep } | { kind: "array"; step: SortingStep };
 type Point = [x: number, y: number, z: number];
 
-const arrayPalette = {
-  ordinary: ["#c4b5fd", "#7c68d7", "#312e81"],
-  compared: ["#fbbf24", "#d97706", "#78350f"],
-  swapped: ["#60a5fa", "#2563eb", "#172554"],
-  complete: ["#6ee7b7", "#059669", "#064e3b"],
-  outside: ["#475569", "#334155", "#1e293b"],
-  pending: ["#7dd3fc", "#0369a1", "#0c4a6e"],
-};
+const arrayColors = {
+  ordinary: "--muted-foreground",
+  compared: "--warning",
+  swapped: "--primary",
+  complete: "--success",
+  outside: "--border",
+  pending: "--spatial-pending",
+} as const;
+
+const graphColors = {
+  Current: "--warning",
+  Visited: "--primary",
+  Frontier: "--spatial-pending",
+  Unvisited: "--muted-foreground",
+} as const;
+
+type SceneColor = (variable: string) => string;
+
+function shade(color: string, percent: number, background: string) {
+  return `color-mix(in srgb, ${color} ${percent}%, ${background})`;
+}
 
 const WIDTH = 680;
 const HEIGHT = 270;
@@ -57,6 +71,7 @@ export function SpatialVisualization({
   setCamera: Dispatch<SetStateAction<SceneCamera>>;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const { mode, preset, isArtworkEnabled } = useTheme();
   const capture = useRef<{ id: number; x: number; y: number } | null>(null);
   const instructionsId = useId();
 
@@ -80,13 +95,8 @@ export function SpatialVisualization({
   }
   const legend =
     scene.kind === "graph"
-      ? [
-          ["Current", "#fbbf24"],
-          ["Visited", "#60a5fa"],
-          ["Frontier", "#a78bfa"],
-          ["Unvisited", "#475569"],
-        ]
-      : arrayLegend(scene.step).map(([mark, label]) => [label, arrayPalette[mark][1]]);
+      ? Object.entries(graphColors)
+      : arrayLegend(scene.step).map(([mark, label]) => [label, arrayColors[mark]]);
 
   useEffect(() => {
     const canvas = ref.current;
@@ -99,18 +109,21 @@ export function SpatialVisualization({
     if (canvas.height !== height) canvas.height = height;
     ctx.setTransform(width / WIDTH, 0, 0, height / HEIGHT, 0, 0);
     const project = getProjection(camera);
+    const styles = getComputedStyle(canvas);
+    const color: SceneColor = (variable) => styles.getPropertyValue(variable).trim() || "#64748b";
     ctx.clearRect(0, 0, WIDTH, HEIGHT);
     drawGrid(
       ctx,
       project,
       scene.kind === "array" && !scene.step.array.some((value) => value < 0) ? -62 : -120,
+      color("--border"),
     );
-    if (scene.kind === "array") drawArray(ctx, project, scene.step);
-    else drawGraph(ctx, project, scene.input, scene.step);
-  }, [scene, camera]);
+    if (scene.kind === "array") drawArray(ctx, project, scene.step, color);
+    else drawGraph(ctx, project, scene.input, scene.step, color);
+  }, [scene, camera, mode, preset, isArtworkEnabled]);
 
   return (
-    <div className="rounded-lg border border-border bg-slate-950 p-2.5 text-slate-100 sm:p-3">
+    <div className="rounded-lg border border-border bg-surface-muted p-2.5 text-foreground sm:p-3">
       <canvas
         ref={ref}
         width={WIDTH}
@@ -127,25 +140,25 @@ export function SpatialVisualization({
       >
         {scene.step.message}
       </canvas>
-      <p id={instructionsId} className="mb-2 text-center text-xs text-slate-300">
+      <p id={instructionsId} className="mb-2 text-center text-xs text-muted-foreground">
         Drag to orbit, or adjust the view with the controls.
       </p>
       <ul
-        className="mb-2 flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs text-slate-200"
+        className="mb-2 flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs text-foreground"
         aria-label="3D visual legend"
       >
         {legend.map(([label, color]) => (
           <li key={label} className="flex items-center gap-1.5">
             <span
               aria-hidden="true"
-              className="size-2.5 rounded-full border border-white/30"
-              style={{ backgroundColor: color }}
+              className="size-2.5 rounded-full border border-border"
+              style={{ backgroundColor: `var(${color})` }}
             />
             {label}
           </li>
         ))}
       </ul>
-      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-slate-700 pt-2.5">
+      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-border pt-2.5">
         <label className="flex items-center gap-2 text-xs">
           Rotate{" "}
           <input
@@ -155,7 +168,7 @@ export function SpatialVisualization({
             value={Math.round(camera.yaw)}
             aria-valuetext={String(Math.round(camera.yaw)) + " degrees"}
             onChange={(e) => setCamera({ ...camera, yaw: e.target.valueAsNumber })}
-            className="w-20 accent-sky-400"
+            className="w-20 accent-primary"
           />
         </label>
         <label className="flex items-center gap-2 text-xs">
@@ -167,7 +180,7 @@ export function SpatialVisualization({
             value={Math.round(camera.pitch)}
             aria-valuetext={String(Math.round(camera.pitch)) + " degrees"}
             onChange={(e) => setCamera({ ...camera, pitch: e.target.valueAsNumber })}
-            className="w-20 accent-sky-400"
+            className="w-20 accent-primary"
           />
         </label>
         <label className="flex items-center gap-2 text-xs">
@@ -179,13 +192,13 @@ export function SpatialVisualization({
             step={5}
             value={camera.zoom}
             aria-valuetext={String(camera.zoom) + "%"}
-            className="w-20 accent-sky-400"
+            className="w-20 accent-primary"
             onChange={(e) => setCamera({ ...camera, zoom: e.target.valueAsNumber })}
           />
         </label>
         <button
           type="button"
-          className="rounded px-2 py-1 text-xs text-sky-200 hover:bg-slate-800 focus-visible:outline-2"
+          className="rounded px-2 py-1 text-xs text-primary hover:bg-accent focus-visible:outline-2"
           onClick={() => setCamera(DEFAULT_SCENE_CAMERA)}
         >
           Reset view
@@ -195,8 +208,13 @@ export function SpatialVisualization({
   );
 }
 
-function drawGrid(ctx: CanvasRenderingContext2D, project: Projection, floor: number) {
-  ctx.strokeStyle = "#26344a";
+function drawGrid(
+  ctx: CanvasRenderingContext2D,
+  project: Projection,
+  floor: number,
+  stroke: string,
+) {
+  ctx.strokeStyle = stroke;
   ctx.lineWidth = 0.8;
   ctx.beginPath();
   for (let x = -240; x <= 240; x += 48) {
@@ -214,7 +232,12 @@ function drawGrid(ctx: CanvasRenderingContext2D, project: Projection, floor: num
   ctx.stroke();
 }
 
-function drawArray(ctx: CanvasRenderingContext2D, project: Projection, step: SortingStep) {
+function drawArray(
+  ctx: CanvasRenderingContext2D,
+  project: Projection,
+  step: SortingStep,
+  color: SceneColor,
+) {
   const scale = Math.max(1, ...step.array.map((value) => Math.abs(value)));
   const spacing = Math.min(66, 530 / step.array.length);
   const width = spacing * 0.32;
@@ -235,7 +258,8 @@ function drawArray(ctx: CanvasRenderingContext2D, project: Projection, step: Sor
       [x + width, top, z],
       [x - width, top, z],
     ];
-    const palette = arrayPalette[arrayMark(step, index)];
+    const fill = color(arrayColors[arrayMark(step, index)]);
+    const palette = [shade(fill, 68, "white"), fill, shade(fill, 57, "black")];
     return { x, base, z, value, vertices, palette };
   });
 
@@ -243,7 +267,7 @@ function drawArray(ctx: CanvasRenderingContext2D, project: Projection, step: Sor
   const [first, last] = [bars[0], bars[bars.length - 1]];
   const left = project([first.x - width, first.base, 0]);
   const right = project([last.x + width, last.base, 0]);
-  ctx.strokeStyle = "#64748b";
+  ctx.strokeStyle = color("--muted-foreground");
   ctx.setLineDash([4, 4]);
   ctx.beginPath();
   ctx.moveTo(left.x, left.y);
@@ -284,7 +308,7 @@ function drawArray(ctx: CanvasRenderingContext2D, project: Projection, step: Sor
     ctx.stroke();
   }
 
-  ctx.fillStyle = "#f1f5f9";
+  ctx.fillStyle = color("--foreground");
   ctx.font = `${bars.length > 13 ? 12 : 17}px system-ui`;
   ctx.textAlign = "center";
   for (const { x, base, z, value } of bars) {
@@ -298,6 +322,7 @@ function drawGraph(
   project: Projection,
   input: GraphInput,
   step: GraphStep,
+  color: SceneColor,
 ) {
   const nodes = graphNodes(input);
   const positions = new Map(
@@ -319,7 +344,7 @@ function drawGraph(
     const end = positions.get(b);
     if (!start || !end) continue;
     const active = step.activeEdge?.includes(a) && step.activeEdge.includes(b);
-    ctx.strokeStyle = active ? "#38bdf8" : "#64748b";
+    ctx.strokeStyle = color(active ? "--primary" : "--muted-foreground");
     ctx.lineWidth = active ? 3 : 1.4;
     ctx.beginPath();
     ctx.moveTo(start.x, start.y);
@@ -330,14 +355,15 @@ function drawGraph(
   const radius = nodes.length > 17 ? 12 : 17;
   for (const [id, pos] of ordered) {
     const r = radius * pos.factor;
-    const fill =
+    const state =
       id === step.current
-        ? "#fbbf24"
+        ? "Current"
         : step.visited.includes(id)
-          ? "#60a5fa"
+          ? "Visited"
           : step.frontier.includes(id)
-            ? "#a78bfa"
-            : "#475569";
+            ? "Frontier"
+            : "Unvisited";
+    const fill = color(graphColors[state]);
     const gradient = ctx.createRadialGradient(
       pos.x - r * 0.35,
       pos.y - r * 0.4,
@@ -346,11 +372,11 @@ function drawGraph(
       pos.y,
       r,
     );
-    gradient.addColorStop(0, "#e0f2fe");
+    gradient.addColorStop(0, shade(fill, 35, "white"));
     gradient.addColorStop(0.36, fill);
-    gradient.addColorStop(1, "#172554");
+    gradient.addColorStop(1, shade(fill, 55, "black"));
     ctx.fillStyle = gradient;
-    ctx.strokeStyle = id === input.start ? "#f1f5f9" : fill;
+    ctx.strokeStyle = id === input.start ? color("--foreground") : fill;
     ctx.lineWidth = id === input.start ? 2.2 : 1.2;
     ctx.beginPath();
     ctx.arc(pos.x, pos.y, r, 0, Math.PI * 2);

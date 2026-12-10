@@ -9,11 +9,13 @@ test("a guest can filter lessons and try custom algorithm input", async ({ page,
     page.getByRole("button", { name: /Switch to (day|night) mode/ }).locator("svg"),
   ).toBeVisible();
 
-  const selectionSort = lab.getByRole("link", { name: /^Selection Sort/ });
+  const lessonLink = (name: string) =>
+    lab.getByRole("link").filter({ has: page.getByRole("heading", { name, exact: true }) });
+  const selectionSort = lessonLink("Selection Sort");
   await expect(selectionSort).toBeVisible();
   await lab.getByRole("combobox", { name: "Topic" }).selectOption("binary-search");
   await expect(selectionSort).toHaveCount(0);
-  await lab.getByRole("link", { name: /^Binary Search/ }).click();
+  await lessonLink("Binary Search").click();
   await expect(page).toHaveURL(/\/visualizations\/binary-search$/);
 
   const player = page.getByRole("region", { name: "Binary Search player" });
