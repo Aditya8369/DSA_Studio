@@ -23,8 +23,11 @@ const {
   VISUALIZATIONS,
   getVisualization,
   getVisualizationForProblem,
+  getRelatedPracticeProblems,
   getVisualizationsForTopic,
   isVisualizationSupported,
+  RELATED_PRACTICE_PROBLEM_IDS,
+  resolveRelatedPracticeProblems,
 } = await import("../src/lib/visualizations/registry.ts");
 
 let passed = 0;
@@ -192,6 +195,57 @@ test("Unsupported algorithms are not reported as visualizable", () => {
   assert.equal(isVisualizationSupported("sorting", "Bubble Sort"), true);
   assert.equal(isVisualizationSupported("trees", "Inorder Traversal"), true);
   assert.equal(isVisualizationSupported("graphs", "Dijkstra"), false);
+});
+
+test("Related practice mappings resolve to at most three available catalog problems", () => {
+  assert.deepEqual(RELATED_PRACTICE_PROBLEM_IDS, {
+    "binary-search": ["binary-search", "search-insert-position", "sqrtx"],
+    "maximum-subarray": [
+      "maximum-subarray",
+      "maximum-product-subarray",
+      "maximum-sum-of-two-non-overlapping-subarrays",
+    ],
+    "fenwick-prefix-query": [
+      "range-sum-query-mutable",
+      "gfg-count-inversions-fenwick",
+      "count-of-smaller-numbers-after-self-seg",
+    ],
+  });
+  const catalog = Object.fromEntries(
+    Object.values(RELATED_PRACTICE_PROBLEM_IDS)
+      .flat()
+      .map((id) => [
+        id,
+        { id, title: id, url: `https://example.com/${id}`, platform: "LeetCode", difficulty: "Easy" },
+      ]),
+  );
+  for (const [visualizationId, problemIds] of Object.entries(RELATED_PRACTICE_PROBLEM_IDS)) {
+    const problems = getRelatedPracticeProblems(visualizationId, (id) => catalog[id]);
+    assert.ok(problems.length > 0, visualizationId);
+    assert.ok(problems.length <= 3, visualizationId);
+    assert.deepEqual(problems.map((problem) => problem.id), problemIds);
+    assert.ok(problems.every((problem) => problem.difficulty));
+  }
+});
+
+test("Related practice skips unavailable catalog entries and returns no results for fallback", () => {
+  const availableProblem = {
+    id: "binary-search",
+    title: "Binary Search",
+    url: "https://example.com/binary-search",
+    platform: "LeetCode",
+    difficulty: "Easy",
+  };
+  const partialCatalog = { [availableProblem.id]: availableProblem };
+  assert.deepEqual(
+    resolveRelatedPracticeProblems(
+      ["binary-search", "retired-problem"],
+      (id) => partialCatalog[id],
+    ),
+    [availableProblem],
+  );
+  assert.deepEqual(resolveRelatedPracticeProblems(["retired-problem"], () => undefined), []);
+  assert.deepEqual(getRelatedPracticeProblems("unmapped-visualization", () => undefined), []);
 });
 
 test("Revision resolves registered problem IDs and leaves other problems unsupported", () => {
