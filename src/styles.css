@@ -138,6 +138,9 @@
   --success: oklch(0.55 0.14 155);
   --warning: oklch(0.7 0.16 70);
   --gold: oklch(0.72 0.14 85);
+  --attention: var(--primary);
+  --attention-soft: var(--primary-soft);
+  --attention-foreground: var(--primary);
 
   --sidebar: oklch(1 0 0);
   --sidebar-foreground: oklch(0.28 0.04 265);
@@ -233,34 +236,34 @@
 
 /* Dynamic Theme Presets & Accents */
 
-/* 1. Cozy Room — Warm Amber & Lantern Gold */
+/* Copper Canyon */
 html[data-theme="cozy-room"],
 [data-theme="cozy-room"] {
-  --primary: oklch(0.55 0.16 65);
+  --primary: oklch(0.5 0.13 40);
   --primary-foreground: oklch(0.99 0 0);
   --primary-soft: oklch(0.95 0.04 68);
-  --sidebar-primary: oklch(0.55 0.16 65);
+  --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: oklch(0.99 0 0);
   --sidebar-accent: oklch(0.93 0.04 68);
   --sidebar-accent-foreground: oklch(0.35 0.13 65);
-  --ring: oklch(0.55 0.16 65);
-  --sidebar-ring: oklch(0.55 0.16 65);
+  --ring: var(--primary);
+  --sidebar-ring: var(--primary);
 }
 
 html[data-theme="cozy-room"].dark,
 [data-theme="cozy-room"].dark {
-  --primary: oklch(0.72 0.16 70);
+  --primary: oklch(0.76 0.11 45);
   --primary-foreground: oklch(0.14 0.03 65);
   --primary-soft: oklch(0.28 0.06 70);
-  --sidebar-primary: oklch(0.72 0.16 70);
+  --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: oklch(0.14 0.03 65);
   --sidebar-accent: oklch(0.26 0.05 70);
   --sidebar-accent-foreground: oklch(0.92 0.05 70);
-  --ring: oklch(0.72 0.16 70);
-  --sidebar-ring: oklch(0.72 0.16 70);
+  --ring: var(--primary);
+  --sidebar-ring: var(--primary);
 }
 
-/* 2. Greenhouse Studio — Botanical Emerald & Glowing Jade */
+/* Cedar Vale */
 html[data-theme="greenhouse-studio"],
 [data-theme="greenhouse-studio"] {
   --primary: oklch(0.5 0.15 152);
@@ -287,7 +290,7 @@ html[data-theme="greenhouse-studio"].dark,
   --sidebar-ring: oklch(0.7 0.15 155);
 }
 
-/* 3. Mountain Observatory — Alpine Azure & Cosmic Violet / Starry Sapphire */
+/* Blue Hour City */
 html[data-theme="mountain-observatory"],
 [data-theme="mountain-observatory"] {
   --primary: oklch(0.52 0.18 245);
@@ -299,19 +302,45 @@ html[data-theme="mountain-observatory"],
   --sidebar-accent-foreground: oklch(0.32 0.14 245);
   --ring: oklch(0.52 0.18 245);
   --sidebar-ring: oklch(0.52 0.18 245);
+  --attention: oklch(0.59 0.14 52);
+  --attention-soft: oklch(0.94 0.05 58);
+  --attention-foreground: oklch(0.36 0.1 47);
 }
 
 html[data-theme="mountain-observatory"].dark,
 [data-theme="mountain-observatory"].dark {
-  --primary: oklch(0.7 0.17 280);
-  --primary-foreground: oklch(0.14 0.03 280);
-  --primary-soft: oklch(0.28 0.07 280);
-  --sidebar-primary: oklch(0.7 0.17 280);
-  --sidebar-primary-foreground: oklch(0.14 0.03 280);
-  --sidebar-accent: oklch(0.26 0.06 280);
-  --sidebar-accent-foreground: oklch(0.92 0.05 280);
-  --ring: oklch(0.7 0.17 280);
-  --sidebar-ring: oklch(0.7 0.17 280);
+  --primary: oklch(0.76 0.11 250);
+  --primary-foreground: oklch(0.15 0.035 250);
+  --primary-soft: oklch(0.28 0.06 250);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: oklch(0.26 0.06 250);
+  --sidebar-accent-foreground: oklch(0.92 0.05 250);
+  --ring: var(--primary);
+  --sidebar-ring: var(--primary);
+  --attention: oklch(0.8 0.1 60);
+  --attention-soft: oklch(0.32 0.07 52);
+  --attention-foreground: oklch(0.91 0.07 60);
+}
+
+.lab-focus-cell {
+  border-color: var(--attention);
+  background: var(--attention-soft);
+  color: var(--attention-foreground);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--attention) 20%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .visualization-stage .lab-focus-cell[aria-current="step"] {
+    animation: lab-slot-highlight 280ms ease-out;
+  }
+}
+
+@keyframes lab-slot-highlight {
+  from {
+    transform: translateY(3px);
+    box-shadow: 0 0 0 4px color-mix(in oklab, var(--attention) 25%, transparent);
+  }
 }
 
 /* Glass panel blur for cards, sidebar, and popovers */

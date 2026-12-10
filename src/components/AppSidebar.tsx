@@ -1,15 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
-  LayoutDashboard,
-  BookOpenCheck,
-  LibraryBig,
-  ClipboardList,
-  Folders,
-  Tags,
-  StickyNote,
-  RotateCcw,
-  Bookmark,
-  BarChart3,
   Share2,
   Network,
   Sigma,
@@ -87,9 +77,8 @@ const sourceUrl =
 
 export function AppSidebar() {
   const pathname = useRouterState({ select: (r) => r.location.pathname });
-  const { state, toggleSidebar, isMobile } = useSidebar();
+  const { state, toggleSidebar, isMobile, setOpenMobile } = useSidebar();
   const collapsed = state === "collapsed" && !isMobile;
-  const isActive = (p: string) => pathname === p;
   const isTopicActive = (slug: string) => pathname === `/topics/${slug}`;
 
   return (
@@ -144,113 +133,6 @@ export function AppSidebar() {
 
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild isActive={isActive("/")} tooltip="Dashboard">
-                  <Link to="/">
-                    <LayoutDashboard />
-                    <span>Dashboard</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild isActive={isActive("/practice")} tooltip="Practice">
-                  <Link to="/practice">
-                    <BookOpenCheck />
-                    <span>Topic Tracks</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  asChild
-                  isActive={isActive("/problems")}
-                  tooltip="Problem Library"
-                >
-                  <Link to="/problems" search={{}}>
-                    <LibraryBig />
-                    <span>Problem Library</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild isActive={isActive("/study")} tooltip="Study Sessions">
-                  <Link to="/study">
-                    <ClipboardList />
-                    <span>Study Sessions</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild isActive={isActive("/revision")} tooltip="Revision">
-                  <Link to="/revision">
-                    <RotateCcw />
-                    <span>Revision</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild isActive={isActive("/notes")} tooltip="Notes Library">
-                  <Link to="/notes">
-                    <StickyNote />
-                    <span>Notes Library</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild isActive={isActive("/bookmarks")} tooltip="Bookmarks">
-                  <Link to="/bookmarks">
-                    <Bookmark />
-                    <span>Bookmarks</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  asChild
-                  isActive={
-                    pathname === "/visualizations" || pathname.startsWith("/visualizations/")
-                  }
-                  tooltip="Visualization Lab"
-                >
-                  <Link to="/visualizations">
-                    <GitBranch />
-                    <span>Visualization Lab</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild isActive={isActive("/sheets")} tooltip="My Sheets">
-                  <Link to="/sheets">
-                    <Folders />
-                    <span>My Sheets</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild isActive={isActive("/pricing")} tooltip="Pricing">
-                  <Link to="/pricing">
-                    <Tags />
-                    <span>Pricing</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild isActive={isActive("/progress")} tooltip="Progress">
-                  <Link to="/progress">
-                    <BarChart3 />
-                    <span>Progress</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-
-        <div className="mx-3 my-0.5 hairline-divider group-data-[collapsible=icon]:hidden" />
-
-        <SidebarGroup>
           <SidebarGroupLabel>Topics</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
@@ -259,7 +141,13 @@ export function AppSidebar() {
                 return (
                   <SidebarMenuItem key={t.slug}>
                     <SidebarMenuButton asChild isActive={isTopicActive(t.slug)} tooltip={t.name}>
-                      <Link to="/topics/$slug" params={{ slug: t.slug }}>
+                      <Link
+                        to="/topics/$slug"
+                        params={{ slug: t.slug }}
+                        onClick={() => {
+                          if (isMobile) setOpenMobile(false);
+                        }}
+                      >
                         <Icon />
                         <span className="truncate">{t.name}</span>
                       </Link>

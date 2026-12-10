@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, useRouterState } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   ArrowUpRight,
+  BarChart3,
+  ChevronDown,
+  Folders,
+  LayoutGrid,
+  Tags,
   Bookmark,
   Boxes,
   BookOpenCheck,
@@ -29,6 +34,12 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { ThemeSelector } from "./ThemeSelector";
 import { SoundscapeControl } from "./SoundscapeControl";
 import { GitHubStarsButton } from "./GitHubStarsButton";
@@ -46,6 +57,9 @@ const quickLinks = [
   { to: "/revision", label: "Revision", icon: RotateCcw },
   { to: "/bookmarks", label: "Bookmarks", icon: Bookmark },
   { to: "/notes", label: "Notes library", icon: StickyNote },
+  { to: "/sheets", label: "My sheets", icon: Folders },
+  { to: "/progress", label: "Progress", icon: BarChart3 },
+  { to: "/pricing", label: "Pricing", icon: Tags },
 ] as const;
 
 const filterablePaths = new Set(["/", "/practice", "/revision", "/bookmarks", "/progress"]);
@@ -253,6 +267,38 @@ function WorkspaceSearch({ title }: { title: string }) {
   );
 }
 
+function WorkspaceMenu() {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="outline"
+          className="size-10 shrink-0 gap-1.5 px-0 sm:w-auto sm:px-2.5"
+          aria-label="Workspace navigation"
+        >
+          <LayoutGrid aria-hidden="true" />
+          <span className="hidden sm:inline">Workspace</span>
+          <ChevronDown aria-hidden="true" className="hidden size-3 sm:inline" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-52 max-h-[min(70dvh,28rem)] overflow-y-auto">
+        {quickLinks.map(({ to, label, icon: Icon }) => (
+          <DropdownMenuItem key={to} asChild>
+            <Link
+              to={to}
+              search={{}}
+              activeOptions={{ exact: to === "/", includeSearch: false }}
+              className="cursor-pointer aria-[current=page]:bg-primary-soft aria-[current=page]:text-primary"
+            >
+              <Icon aria-hidden="true" /> {label}
+            </Link>
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 export function AppHeader({ title }: { title: string }) {
   return (
     <header className="sticky top-2 z-30 flex w-full flex-wrap items-center gap-1.5 rounded-xl border border-border/70 bg-card p-2 shadow-sm backdrop-blur-xl sm:gap-2 sm:px-3 md:top-3">
@@ -260,6 +306,7 @@ export function AppHeader({ title }: { title: string }) {
       <h1 className="min-w-0 flex-1 truncate text-sm font-semibold tracking-tight sm:text-base">
         {title}
       </h1>
+      <WorkspaceMenu />
       <WorkspaceSearch title={title} />
       <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
         <SoundscapeControl />
