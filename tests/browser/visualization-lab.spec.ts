@@ -1,6 +1,10 @@
 import { expect, test } from "@playwright/test";
 
-test("a guest can filter lessons and try custom algorithm input", async ({ page, viewport }) => {
+test("a guest can filter lessons and try custom algorithm input", async ({
+  page,
+  viewport,
+  isMobile,
+}) => {
   await page.goto("/visualizations");
   const lab = page.getByRole("main");
   await expect(lab.getByRole("heading", { name: "Visualization Lab" })).toBeVisible();
@@ -40,8 +44,8 @@ test("a guest can filter lessons and try custom algorithm input", async ({ page,
   await expect(timeline).toHaveValue("0");
   await expect(player.getByRole("img", { name: /^Array: -2, 0, 4, 9/ })).toBeVisible();
 
-  if (viewport?.width === 390) {
-    await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(390);
+  if (isMobile && viewport) {
+    await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(viewport.width);
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth))
       .toBeLessThanOrEqual(0);

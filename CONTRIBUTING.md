@@ -227,15 +227,15 @@ Follow the [visualization lesson recipe](docs/visualization-lessons.md) to add a
 
 ### Visualization Lab browser smoke test
 
-Install the project dependencies and Playwright's Chromium browser, then run the smoke test:
+Install the project dependencies and Chromium, then start the app in guest mode:
 
 ```bash
 npm ci
 npx playwright install chromium
-npm run test:browser
+VITE_SUPABASE_URL= VITE_SUPABASE_PUBLISHABLE_KEY= npm run dev -- --port 3000 --strictPort
 ```
 
-The test starts a local app on port 4173 with authentication disabled. It uses a fresh guest context at desktop and 390 px widths to check topic filters, lesson playback, and invalid and valid custom input. On Linux, use `npx playwright install --with-deps chromium` if Chromium's system dependencies are missing.
+In a second terminal, run `npm run test:browser -- visualization-lab.spec.ts`. The shared Playwright configuration tests desktop and mobile guests against the app on port 3000. It checks topic filters, lesson playback, and invalid and valid custom input. Set `PLAYWRIGHT_BASE_URL` to run against another guest server. On Linux, use `npx playwright install --with-deps chromium` if Chromium's system dependencies are missing.
 
 ## Before Submitting
 
