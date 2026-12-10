@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   ArrowUpRight,
@@ -63,6 +63,19 @@ const quickLinks = [
 ] as const;
 
 const filterablePaths = new Set(["/", "/practice", "/revision", "/bookmarks", "/progress"]);
+const searchableTopics = TOPICS.map((topic) => ({
+  topic,
+  searchable: [topic.name, topic.short, topic.description, topic.slug].map((text) =>
+    text.toLowerCase(),
+  ),
+}));
+
+function titleRank(title: string, normalized: string) {
+  const name = title.toLowerCase();
+  if (name === normalized) return 0;
+  if (name.startsWith(normalized)) return 1;
+  return name.includes(normalized) ? 2 : 3;
+}
 
 function WorkspaceSearch({ title }: { title: string }) {
   const navigate = useNavigate();
@@ -74,26 +87,22 @@ function WorkspaceSearch({ title }: { title: string }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const canFilter = filterablePaths.has(pathname) || pathname.startsWith("/topics/");
   const term = value.trim();
-  const normalized = term.toLowerCase();
-  const destinations = quickLinks.filter(({ label }) => label.toLowerCase().includes(normalized));
-  const topics = term
-    ? TOPICS.filter((topic) =>
-        [topic.name, topic.short, topic.description, topic.slug].some((text) =>
-          text.toLowerCase().includes(normalized),
-        ),
-      ).slice(0, 4)
-    : [];
-  function titleRank(title: string) {
-    const name = title.toLowerCase();
-    if (name === normalized) return 0;
-    if (name.startsWith(normalized)) return 1;
-    return name.includes(normalized) ? 2 : 3;
-  }
-  const problems = term
-    ? findLibraryProblems({ q: term })
-        .sort((a, b) => titleRank(a.problem.title) - titleRank(b.problem.title))
+  const resultsTerm = open ? term.toLowerCase() : "";
+  const destinations = quickLinks.filter(({ label }) => label.toLowerCase().includes(resultsTerm));
+  const { topics, problems } = useMemo(() => {
+    if (!open || !resultsTerm) return { topics: [], problems: [] };
+    return {
+      topics: searchableTopics
+        .filter(({ searchable }) => searchable.some((text) => text.includes(resultsTerm)))
+        .slice(0, 4)
+        .map(({ topic }) => topic),
+      problems: findLibraryProblems({ q: resultsTerm })
+        .map((entry) => ({ entry, rank: titleRank(entry.problem.title, resultsTerm) }))
+        .sort((a, b) => a.rank - b.rank)
         .slice(0, 6)
-    : [];
+        .map(({ entry }) => entry),
+    };
+  }, [open, resultsTerm]);
 
   useEffect(() => {
     setIsMac(/Mac|iPhone|iPad|iPod/i.test(navigator.userAgent));
@@ -219,11 +228,14 @@ function WorkspaceSearch({ title }: { title: string }) {
                 ))}
               </CommandGroup>
             )}
-            {term && destinations.length === 0 && topics.length === 0 && problems.length === 0 && (
-              <p role="status" className="px-3 py-2 text-sm text-muted-foreground">
-                No workspace results found.
-              </p>
-            )}
+            {resultsTerm &&
+              destinations.length === 0 &&
+              topics.length === 0 &&
+              problems.length === 0 && (
+                <p role="status" className="px-3 py-2 text-sm text-muted-foreground">
+                  No workspace results found.
+                </p>
+              )}
             {term && (
               <CommandGroup heading="Search actions">
                 <CommandItem

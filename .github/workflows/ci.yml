@@ -37,6 +37,32 @@ jobs:
       - name: Build production bundle
         run: npm run build
 
+  docker-smoke:
+    name: Docker Smoke Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build and start the guest workspace
+        run: docker compose --env-file .env.example up --build -d --wait
+
+      - name: Verify liveness and server-rendered routes
+        run: |
+          curl --fail --silent --show-error http://127.0.0.1:3000/healthz
+          curl --fail --silent --show-error http://127.0.0.1:3000/visualizations --output /tmp/dsa-lab.html
+          grep -q "Visualization Lab" /tmp/dsa-lab.html
+          curl --fail --silent --show-error http://127.0.0.1:3000/login --output /tmp/dsa-login.html
+          grep -q "Welcome to DSA Studio" /tmp/dsa-login.html
+
+      - name: Stop the workspace
+        if: always()
+        run: |
+          docker compose logs --no-color
+          docker compose down
+
   db-tests:
     name: Database Tests
     runs-on: ubuntu-latest

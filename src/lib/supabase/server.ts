@@ -16,7 +16,15 @@ function createClientWithCookies(cookies: CookieMethodsServer) {
     throw new Error("Supabase authentication is not configured.");
   }
 
-  return createServerClient(supabaseUrl, supabaseKey, { cookies });
+  const serverUrl = process.env.SUPABASE_SERVER_URL;
+  if (!serverUrl) return createServerClient(supabaseUrl, supabaseKey, { cookies });
+
+  // The browser uses the public URL even when the server reaches the same project on Docker's host network.
+  const browserProject = new URL(supabaseUrl).hostname.split(".")[0];
+  return createServerClient(serverUrl, supabaseKey, {
+    cookies,
+    cookieOptions: { name: `sb-${browserProject}-auth-token` },
+  });
 }
 
 // Ordinary SSR authentication keeps its existing behavior.

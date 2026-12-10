@@ -4,6 +4,25 @@
 
 DSA Studio uses Supabase PostgreSQL as the database foundation for user profiles, personal learning sheets, drafts, published snapshots, and sheet sharing metadata.
 
+## Run the app with Docker
+
+Run these commands from the repository root:
+
+```sh
+docker compose --env-file .env.example up --build -d
+docker compose ps
+```
+
+Open http://localhost:3000. This starts the production-style TanStack app in guest mode, with practice and visualizations available immediately. The container serves client assets, server-rendered pages, and the app's API handlers. Use `docker compose logs -f app` to follow logs and `docker compose down` to stop it. For hot reload, run `npm ci` and `npm run dev` on the host.
+
+### Connect a Supabase project
+
+Copy `.env.example` to `.env.docker` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` to the project's public API values. Build with `docker compose --env-file .env.docker up --build -d`. The Vite variables are baked into the client build. Keep administrative database credentials and OAuth provider secrets in Supabase.
+
+To use the local database stack, run the [local Supabase setup](#local-development) first. Use `http://127.0.0.1:54321` as `VITE_SUPABASE_URL` and its local publishable key. Set `SUPABASE_SERVER_URL=http://host.docker.internal:54321` on Docker Desktop so the container can reach the same stack. On Linux, use an address reachable from the container, or add `host.docker.internal:host-gateway` under `services.app.extra_hosts` in a local Compose override. Enable your OAuth provider in the chosen Supabase project to test sign-in. The app callback is `http://localhost:3000/auth/callback`. If you change `APP_PORT`, update the callback allowlist to match.
+
+For deployment, use the existing full-stack app host with managed Supabase, or run the Node container on a container host. Keep the app and Supabase in nearby regions. The Node container exposes `GET /healthz` for liveness and can be replicated because persistent user data lives in Supabase. Application requests use Supabase Auth and its HTTP data API, so they share the project's Postgres and connection pool.
+
 The database is managed through version-controlled SQL migrations. Existing guest learning features and local progress tracking remain independent of the database.
 
 ## Prerequisites
