@@ -223,6 +223,18 @@ Wait for the maintainers to review your Pull Request. Make any additional change
 
 Follow the [visualization lesson recipe](docs/visualization-lessons.md) to add a trace, register it under a topic, and verify the lesson.
 
+### Visualization Lab browser smoke test
+
+Install the project dependencies and Playwright's Chromium browser, then run the smoke test:
+
+```bash
+npm ci
+npx playwright install chromium
+npm run test:browser
+```
+
+The test starts a local app on port 4173 with authentication disabled. It uses a fresh guest context at desktop and 390 px widths to check topic filters, lesson playback, and invalid and valid custom input. On Linux, use `npx playwright install --with-deps chromium` if Chromium's system dependencies are missing.
+
 ## Before Submitting
 
 - Review the [GNU AGPL v3.0 licence](LICENSE).
