@@ -1,6 +1,7 @@
 export interface GraphInput {
   start: string;
   edges: Array<[string, string]>;
+  treeSlots?: (string | null)[];
 }
 
 export interface GraphStep {
@@ -15,6 +16,7 @@ export interface GraphStep {
 
 export interface SortingInput {
   values: number[];
+  target?: number;
 }
 
 export interface SortingStep {
@@ -22,6 +24,11 @@ export interface SortingStep {
   comparing: [number, number] | null;
   swapped: boolean;
   sortedIndices: number[];
+  search?: { left: number; right: number; mid: number | null; target: number; found: boolean };
+  pointers?: { left: number; right: number; target: number; sum: number | null; found: boolean };
+  dynamic?: { current: number | null; best: number[]; take?: number; skip?: number };
+  monotonic?: { current: number | null; stack: number[]; next: Array<number | null> };
+  lesson?: { title: string; line: number; comparisons: number };
   message: string;
 }
 
@@ -77,10 +84,42 @@ export type GraphVisualizationDefinition = VisualizationBase & {
 };
 
 export type SortingVisualizationDefinition = VisualizationBase & {
-  kind: "sorting";
+  kind: "sorting" | "search" | "stack" | "dynamic";
   defaultInput: SortingInput;
   parseInput: (raw: string) => ParseResult<SortingInput>;
   generateSteps: (input: SortingInput) => SortingStep[];
 };
 
-export type VisualizationDefinition = GraphVisualizationDefinition | SortingVisualizationDefinition;
+export interface TraceCell {
+  value: string | number;
+  caption?: string;
+  tone?: "active" | "complete" | "muted";
+}
+
+export interface TraceLane {
+  label: string;
+  cells: TraceCell[];
+}
+
+export interface TraceStep {
+  title: string;
+  message: string;
+  line: number;
+  lanes: TraceLane[];
+  facts?: { label: string; value: string | number }[];
+  chart?: { label: string; value: number }[];
+}
+
+export interface TraceInput {
+  steps: TraceStep[];
+}
+
+export type TraceVisualizationDefinition = VisualizationBase & {
+  kind: "trace";
+  defaultInput: TraceInput;
+  parseInput: (raw: string) => ParseResult<TraceInput>;
+  generateSteps: (input: TraceInput) => TraceStep[];
+};
+
+export type VisualizationDefinition =
+  GraphVisualizationDefinition | SortingVisualizationDefinition | TraceVisualizationDefinition;

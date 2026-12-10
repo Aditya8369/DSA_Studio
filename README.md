@@ -1,409 +1,200 @@
-<img width="1672" height="941" alt="dsa-studio-readme-hero" src="https://github.com/user-attachments/assets/f4b16a1b-b08c-4a18-90cc-00117cff487e" />
+<p align="center">
+  <img src="public/favicon.png" alt="DSA Studio logo" width="112" height="112">
+</p>
 
+<h1 align="center">DSA Studio</h1>
 
+<p align="center"><strong>See the algorithm. Practice the pattern. Keep track of what you learn.</strong></p>
 
-# 🚀 DSA Studio — Data Structures & Algorithms Practice Tracker
+<p align="center">
+  <a href="https://dsa-studio-nine.vercel.app/">Open DSA Studio</a> ·
+  <a href="#interactive-visualizations">Explore the Visualization Lab</a> ·
+  <a href="#getting-started">Run it locally</a> ·
+  <a href="#contributing">Contribute</a>
+</p>
 
-<div align="center">
+DSA Studio brings visual lessons, 835 practice problems, and progress tracking into one browser workspace. Every one of the 23 topics has an interactive visualization. Start with a worked example, try your own input, then take the pattern into practice.
 
-[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg?style=for-the-badge)](https://www.gnu.org/licenses/agpl-3.0.html)
-[![Discord](https://img.shields.io/badge/Discord-Join%20Community-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/7MhyE48Au)
-[![GitHub Stars](https://img.shields.io/github/stars/KanishJebaMathewM/DSA_Studio?style=for-the-badge&logo=github&color=blue)](https://github.com/KanishJebaMathewM/DSA_Studio/stargazers)
-[![GitHub Forks](https://img.shields.io/github/forks/KanishJebaMathewM/DSA_Studio?style=for-the-badge&logo=github&color=blue)](https://github.com/KanishJebaMathewM/DSA_Studio/network/members)
-[![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![React 19](https://img.shields.io/badge/React%2019-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://react.dev/)
-[![TanStack Start](https://img.shields.io/badge/TanStack%20Start-FF4154?style=for-the-badge&logo=react-query&logoColor=white)](https://tanstack.com/start)
-[![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
+![DSA Studio Visualization Lab showing a growth-rates lesson, a live operation count, and highlighted pseudocode](docs/assets/readme/visualization-lab.webp)
 
-**A modern, structured zero-to-hero Data Structures & Algorithms practice platform, tracker, and revision system.**
+## See DSA Studio in action
 
-[Explore Problems](#-detailed-learning-roadmap) • [Features](#-core-features) • [Quickstart](#-getting-started) • [Contributing](#-contributing) • [Community](#-community--discussion) • [Contributors](#-contributors)
+- [Practice dashboard](docs/assets/readme/dashboard.webp) · Pick up the next unsolved problem or check your progress.
+- [Practice to revision demo](docs/assets/readme/practice-and-revision.mp4) · Solve, bookmark, take notes, and revisit a problem.
+- [Algorithm playback demo](docs/assets/readme/algorithm-playback.mp4) · Watch Bubble Sort compare values and BFS explore a queue.
 
-</div>
+## Contents
 
----
+- [Features](#features)
+- [Progress synchronization](#progress-synchronization)
+- [Learning roadmap](#learning-roadmap)
+- [Interactive visualizations](#interactive-visualizations)
+- [Architecture and project structure](#architecture-and-project-structure)
+- [Getting started](#getting-started)
+- [Optional authentication and database setup](#optional-authentication-and-database-setup)
+- [Deployment](#deployment)
+- [Contributing](#contributing)
+- [Community](#community)
+- [License](#license)
 
-## 📢 Join Our Community
+## Features
 
-We have an active Discord server for discussing **DSA Studio**, sharing interview preparation strategies, collaborating on open-source projects, and helping each other grow!
+- **Problem Library** with searchable problems, shareable filters, sorting, and a random unsolved pick.
+- **Study Sessions** with practice queues, a focus timer, and an editable weekly goal on the dashboard.
+- **Custom sheets** with ordered practice, unlisted published snapshots, and revocable share links.
+- **Interactive visualizations** with playback controls and 3D views for selected algorithms.
+- **Notes Library** for finding and editing problem notes.
 
-<div align="center">
+Open **Practice**, choose a topic, and use the difficulty and platform filters to find a problem. The problem link opens the original judge site. After solving it, mark it complete in DSA Studio. Bookmark problems you want to keep, flag the ones you want to review again, and add notes about the approach you tried.
 
-### 👉 **[Join the DSA Studio & Open Source Discord](https://discord.gg/7MhyE48Au)** 👈
+**Dashboard** and **Progress** summarize what you have solved. **Bookmarks** keeps saved problems together. **Revision** lets you browse flagged problems as a list or grouped by topic. On a guest session, completion, flags, bookmarks, and notes persist in the current browser. Use the same browser and site origin to keep your progress available.
 
-[![Join Discord](https://img.shields.io/badge/Discord-Join%20Server-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/7MhyE48Au)
+## Progress synchronization
 
-</div>
+Guests keep completion, bookmarks, revision flags, and notes in the current browser. With GitHub sign-in configured, DSA Studio syncs that progress through Supabase across signed-in sessions and devices. On first sign-in, it copies this browser’s guest progress if the account has no saved cloud progress. Pending updates retry when the browser reconnects. This uses periodic refresh, so changes on another device can take time to appear.
 
-**Why join?**
-- 💬 **DSA Discussions:** Ask questions, share problem solutions, and explore optimal time/space complexity approaches.
-- 🤝 **Open-Source Collaboration:** Discuss issues, feature requests, and contribute to DSA Studio alongside fellow developers.
-- 🚀 **Explore Other Projects:** Brainstorm, share, and collaborate on other exciting open-source initiatives and developer tools.
-- 🎯 **Interview & Contest Prep:** Discuss contests on LeetCode, Codeforces, and AtCoder with a supportive peer group.
+See the [progress synchronization guide](docs/progress-sync.md) for offline limits, account isolation, local testing, and database operation details.
 
----
+## Learning roadmap
 
-## 📖 Table of Contents
+The 23 learning entries include the 22 ordered topics below and the separate **Graphs — Node-Based** practice sheet. The ordered topics are organized in three tiers.
 
-- [Overview & Mission](#-overview--mission)
-- [System Architecture](#-system-architecture)
-- [Core Features](#-core-features)
-- [Detailed Learning Roadmap](#-detailed-learning-roadmap)
-  - [Phase 1: Foundation Tier](#phase-1-foundation-tier)
-  - [Phase 2: Intermediate Tier](#phase-2-intermediate-tier)
-  - [Phase 3: Advanced Tier](#phase-3-advanced-tier)
-- [Classical Algorithm Coverage](#-classical-algorithm-coverage)
-- [Tech Stack](#-tech-stack)
-- [Project Structure](#-project-structure)
-- [Getting Started](#-getting-started)
-  - [Prerequisites](#prerequisites)
-  - [Installation & Local Run](#installation--local-run)
-  - [Available Scripts](#available-scripts)
-- [Deployment](#-deployment)
-- [Contributing](#-contributing)
-- [Community & Discussion](#-community--discussion)
-- [Contributors](#-contributors)
-- [License](#-license)
+<details>
+<summary>Foundation · Topics 1–8</summary>
 
----
+1. Math & Number Theory
+2. Arrays
+3. Strings
+4. Hashing
+5. Two Pointers
+6. Sliding Window
+7. Prefix Sum
+8. Sorting
 
-## 🎯 Overview & Mission
+</details>
 
-When preparing for technical interviews or competitive programming, learners often face common hurdles:
-- **Overwhelming volume:** Thousands of scattered problems without clear logical prerequisites.
-- **Lack of continuity:** Jumping haphazardly between unrelated topics without solidifying core mental models.
-- **Retention loss:** Forgetting solved problems due to the absence of spaced repetition and targeted revision.
+<details>
+<summary>Intermediate · Topics 9–15</summary>
 
-**DSA Studio** solves this by providing a carefully curated, zero-to-hero learning progression across **23 foundational, intermediate, and advanced topic modules**. It unifies curated challenges from **LeetCode**, **GeeksforGeeks**, **CSES**, and **AtCoder**, paired with a persistent tracking and revision workflow.
+9. Linked Lists
+10. Stack & Queue
+11. Binary Search
+12. Recursion & Backtracking
+13. Trees
+14. Heap / Priority Queue
+15. Greedy
 
----
+</details>
 
-## 🏗️ System Architecture
+<details>
+<summary>Advanced · Topics 16–22</summary>
 
-```
-+-------------------------------------------------------------------------------+
-|                             LEARNING PROGRESSION                              |
-+-------------------------------------------------------------------------------+
-|  1. FOUNDATION            |  2. INTERMEDIATE          |  3. ADVANCED          |
-|  - Math & Number Theory   |  - Linked Lists           |  - Graphs (BFS/DFS)   |
-|  - Arrays & Strings       |  - Stacks & Queues        |  - Dynamic Prog. (DP) |
-|  - Hashing                |  - Binary Search          |  - Trie (Prefix Tree) |
-|  - Two Pointers           |  - Recursion & Backtrack  |  - Bit Manipulation   |
-|  - Sliding Window         |  - Trees & BST            |  - String Algorithms  |
-|  - Prefix Sum & Diff Arr  |  - Heaps & Greedy         |  - Segment & Fenwick  |
-|  - Sorting Algorithms     |                           |                       |
-+---------------------------+---------------------------+-----------------------+
-                                        |
-                                        v
-+-------------------------------------------------------------------------------+
-|                          MULTI-PLATFORM INTEGRATION                           |
-|                                                                               |
-|       [ LeetCode ]   +   [ GeeksforGeeks ]   +   [ CSES ]   +   [ AtCoder ]   |
-+-------------------------------------------------------------------------------+
-                                        |
-                                        v
-+-------------------------------------------------------------------------------+
-|                          PROGRESS & REVISION ENGINE                           |
-|                                                                               |
-|   [ Checklist / Solved ]   |    [ Bookmarks ]    |    [ Revision Queue ]      |
-|   [ Topic Breakdown % ]    |    [ Difficulty ]   |    [ Local Persistence ]   |
-+-------------------------------------------------------------------------------+
-```
+16. Graphs
+17. Dynamic Programming
+18. Trie (Prefix Tree)
+19. Bit Manipulation
+20. Matrix / 2D Grid
+21. String Algorithms
+22. Segment Tree & Fenwick Tree
 
----
+</details>
 
-## ✨ Core Features
+The problem catalog also covers techniques such as merge sort, shortest paths, backtracking, dynamic programming, and range queries. Use the Visualization Lab to explore an example for each topic.
 
-- **Structured 23-Topic Progression**: Progressive roadmap starting from elementary mathematics and two-pointer basics up to complex graph theory, dynamic programming, and range query trees.
-- **Multi-Platform Integration**: Direct links to vetted problems on LeetCode and GeeksforGeeks, plus CSES and AtCoder challenge suites.
-- **Revision Queue & Bookmarks**: Flag problems you want to revisit and work through them from a dedicated revision list. Maintain a custom list of bookmarked questions for quick reference before interview rounds.
-- **Instant Search & Topic Filters**: Search problems by name, topic, or pattern from any page, then narrow each topic by difficulty, platform, and status (solved, unsolved, revision, bookmarked).
-- **Local-First Privacy**: Your progress is stored only in your browser — no account or login required. The hosted site uses Vercel Web Analytics for anonymous page-view counts, and a single cookie remembers whether the sidebar is collapsed; your progress data never leaves your device.
-- **Responsive & Modern UI**: Built with React 19, Tailwind CSS v4, Lucide icons, and Radix UI components with complete Dark/Light mode support.
+## Interactive visualizations
 
----
+Every topic includes a playable lesson. The Lab supports step-by-step playback, custom inputs, shareable links for steps in the default example, and 3D controls for selected algorithms. Guided lessons keep the current explanation, operation counts or algorithm state, and active pseudocode line in view.
 
-## 🗺️ Detailed Learning Roadmap
+| Start with                                                                                          | What you can see                                                           |
+| --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| [Compare Growth Rates](https://dsa-studio-nine.vercel.app/visualizations/growth-rates)              | Double the input and compare four operation counts on a shared scale.      |
+| [Binary Search](https://dsa-studio-nine.vercel.app/visualizations/binary-search)                    | See the midpoint, the shrinking candidate range, and the comparison count. |
+| [Trie Word Lookup](https://dsa-studio-nine.vercel.app/visualizations/trie-lookup)                   | Follow shared prefixes and recognize a complete word.                      |
+| [Fenwick Tree Prefix Query](https://dsa-studio-nine.vercel.app/visualizations/fenwick-prefix-query) | Jump across disjoint ranges to sum a prefix.                               |
 
-The curriculum is structured into 3 comprehensive tiers:
+Each lesson links to its topic in the Problem Library so you can practice the pattern you just explored.
 
-```
-Foundation (Phases 1–8)  ──►  Intermediate (Phases 9–15)  ──►  Advanced (Phases 16–23)
-```
+## Architecture and project structure
 
-### Phase 1: Foundation Tier
+DSA Studio uses React 19 and TypeScript. TanStack Start and TanStack Router handle the server-rendered app and file-based routes. Vite builds the client and the Nitro server output. Tailwind CSS v4 and Radix UI provide styling and accessible controls. Supabase supplies optional GitHub sign-in and authenticated profiles.
 
-```
-[Math & Number Theory] ──► [Arrays & Strings] ──► [Hashing]
-                                                    │
-                                                    ▼
-[Sorting] ◄── [Prefix Sum] ◄── [Sliding Window] ◄── [Two Pointers]
-```
+Routes read topics and problem data from `src/data/`. The problem tables, dashboard, and progress views share the progress store. It uses local browser storage for guests and an account-scoped cache with Supabase synchronization for signed-in users. Visualization definitions select a pure step generator, while the player controls which step is displayed.
 
-1. **Math & Number Theory**: Prime factorization, Greatest Common Divisor (GCD/Euclidean), Modular Exponentiation, Sieve of Eratosthenes, and digit manipulation.
-2. **Arrays**: In-place rotations, Kadane's algorithm, Dutch National Flag, interval manipulation, and missing number techniques.
-3. **Strings**: Palindromes, anagrams, frequency arrays, character parsing, and string transformations.
-4. **Hashing**: HashMap & HashSet internals, two-sum variations, subarray sum equals K, frequency counting, and cache patterns.
-5. **Two Pointers**: Opposite-end pointers, fast & slow pointer strategy (Floyd's cycle), and sorted pair/triplet discovery.
-6. **Sliding Window**: Fixed and dynamic window techniques, sliding window minimum/maximum, and hashmap-based variable windows.
-7. **Prefix Sum & Difference Arrays**: 1D/2D range sum queries, difference array interval updates, and subsegment matching.
-8. **Sorting**: Bubble, Selection, Insertion, Merge, Quick, Heap, and Counting Sort, custom comparators, and QuickSelect.
+| Path                                                              | Responsibility                                                                                                             |
+| ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| [`src/routes/`](src/routes/README.md)                             | Dashboard, practice, topic pages, progress, bookmarks, revision, visualization routes, login, and the protected workspace. |
+| [`src/data/`](src/data/)                                          | Problem catalogs, topic definitions, learning order, and supplemental practice.                                            |
+| [`src/components/`](src/components/)                              | App shell, problem rows, notes, authentication controls, and visualization UI.                                             |
+| [`src/lib/progress-store.ts`](src/lib/progress-store.ts)          | Progress state, browser storage, and updates across tabs.                                                                  |
+| [`src/lib/visualizations/`](src/lib/visualizations/)              | Visualization registry, input parsing, and step generators.                                                                |
+| [`src/lib/auth/`](src/lib/auth/)                                  | Supabase clients, sign-in flow, session handling, and profile initialization.                                              |
+| [`src/hooks/`](src/hooks/)                                        | Hooks for interactions such as visualization playback.                                                                     |
+| [`public/`](public/)                                              | Static assets and theme art.                                                                                               |
+| [`supabase/migrations/`](supabase/migrations/)                    | Database schema and row-level security migrations.                                                                         |
+| [`tests/`](tests/) and [`.github/workflows/`](.github/workflows/) | Regression tests and continuous integration.                                                                               |
 
----
+## Getting started
 
-### Phase 2: Intermediate Tier
+You need Node.js **22.12 or newer** and npm. Guest practice runs without a Supabase account or environment file.
 
-```
-[Linked Lists] ──► [Stack & Queue] ──► [Binary Search]
-                                              │
-                                              ▼
-[Greedy] ◄── [Heaps / Priority Queue] ◄── [Trees & BST] ◄── [Backtracking]
+```bash
+git clone https://github.com/KanishJebaMathewM/DSA_Studio.git
+cd DSA_Studio
+npm ci
+npm run dev
 ```
 
-9. **Linked Lists**: Singly, doubly, and circular linked lists, cycle detection, in-place reversal, and K-group reversal.
-10. **Stack & Queue**: Monotonic stack pattern (Next Greater Element), histogram max rectangle, min stack, and circular queue design.
-11. **Binary Search**: Lower/upper bound, rotated array search, search on answer space (allocating pages, painter's partition).
-12. **Recursion & Backtracking**: Recursion tree tracing, subsets, permutations, combinations, N-Queens, Sudoku solver, and grid exploration.
-13. **Trees & Binary Search Trees**: Pre/In/Post/Level order traversals, height & diameter, view algorithms (top, bottom, left, right), LCA, BST validation, and balanced BST operations.
-14. **Heap / Priority Queue**: Min-heap and max-heap implementations, Top-K elements, Median from Data Stream (two heaps), and K-way merge.
-15. **Greedy Algorithms**: Interval scheduling, activity selection, fractional knapsack, gas station tour, and exchange argument reasoning.
+Open the URL printed by Vite. Start with **Practice** or search for **Graphs** on the dashboard.
 
----
+### Checks and scripts
 
-### Phase 3: Advanced Tier
-
-```
-[Graphs] ──► [Dynamic Programming] ──► [Trie (Prefix Tree)]
-                                             │
-                                             ▼
-[Segment & Fenwick Trees] ◄── [String Algorithms] ◄── [Matrix / Bitmasking]
+```bash
+npm test
+npm run lint
+npx tsc --noEmit
+npm run build
 ```
 
-16. **Graphs (BFS, DFS, & Connectivity)**: Adjacency structures, bipartite testing, topological sort (Kahn's), cycle detection, Dijkstra, Bellman-Ford, Floyd-Warshall, Prim & Kruskal MST, Disjoint Set Union (DSU), and Tarjan's Strongly Connected Components (SCC).
-17. **Dynamic Programming (DP)**: 1D linear DP, 2D Grid DP, 0/1 Knapsack, Unbounded Knapsack, Longest Common Subsequence (LCS), Longest Increasing Subsequence (LIS), Matrix Chain Multiplication (MCM), Palindromic DP, Tree DP, Bitmask DP, and Digit DP.
-18. **Trie (Prefix Tree)**: Prefix matching, autocomplete, wildcards, bitwise XOR maximum pair search.
-19. **Bit Manipulation**: Bitwise operations, single number extraction, subset generation via bitmasks, counting set bits (Kernighan's), and state compression.
-20. **Matrix / 2D Grid**: In-place rotations, spiral matrix, word search in grid, flood fill, and island counting.
-21. **Advanced String Algorithms**: Knuth-Morris-Pratt (KMP), Z-Algorithm, Rabin-Karp rolling hash, and Manacher's algorithm.
-22. **Segment Tree & Fenwick Tree (BIT)**: Point updates, range sum/min/max queries, and lazy propagation.
-23. **Graphs — Node-Based**: Adjacency-list graphs built from node references — graph cloning, Disjoint Set Union, weighted shortest paths, and strongly connected components. Complements the grid-focused Graphs track.
+`npm test` runs data-safety checks, cross-tab progress tests, visualization tests, and authentication and profile tests. `npm run lint` runs ESLint. `npm run build` produces the client and Nitro server output. Use `npm run test:auth` to run the authentication checks alone.
 
----
+## Optional authentication and database setup
 
-## 🏛️ Classical Algorithm Coverage
+GitHub sign-in adds an authenticated profile and access to the workspace. Signed-in progress sync requires the progress database migrations. Cloud Sheets and My Drafts are marked as coming soon in the workspace.
 
-| Category | Classical Algorithms Included |
-| :--- | :--- |
-| **Shortest Path** | Dijkstra's Algorithm, Bellman-Ford, Floyd-Warshall |
-| **Minimum Spanning Tree** | Kruskal's Algorithm, Prim's Algorithm, Disjoint Set Union (DSU) |
-| **Graph Traversal & SCC** | Breadth-First Search, Depth-First Search, Kahn's Topological Sort, Tarjan's SCC, Kosaraju's Algorithm |
-| **String Matching** | Knuth-Morris-Pratt (KMP), Rabin-Karp Rolling Hash, Z-Algorithm, Manacher's Algorithm |
-| **Optimization & DP** | Kadane's Algorithm, 0/1 Knapsack, Unbounded Knapsack, LIS, LCS, MCM, Bitmask DP |
-| **Range Queries** | Fenwick Tree (Binary Indexed Tree), Segment Tree with Lazy Propagation |
+1. Create a Supabase project and copy `.env.example` to `.env.local`. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
+2. Create a GitHub OAuth app and set its callback to `https://<project-ref>.supabase.co/auth/v1/callback`. Enable GitHub in Supabase and enter the OAuth app credentials there.
+3. Set the Supabase Site URL to your deployment origin. Allow the application callback URL for each environment. For development on port 8080, add `http://localhost:8080/auth/callback` and `http://localhost:8080/auth/callback?**`. Use the actual port if Vite starts on a different one. The query-compatible entry lets sign-in return to the requested route.
+4. [Apply the migrations to the hosted project](docs/database.md#apply-migrations-to-a-hosted-project) before testing sign-in. They create the profile and progress tables and apply the account-level Row-Level Security policies. For a local database, use the [local setup instructions](docs/database.md#local-development).
 
----
+The frontend uses the public publishable key. Keep the GitHub client secret and Supabase service-role keys in their respective server settings, and keep `.env.local` out of Git.
 
-## 💻 Tech Stack
+## Deployment
 
-- **Framework**: [TanStack Start](https://tanstack.com/start) with Nitro server runtime
-- **Routing**: [TanStack Router](https://tanstack.com/router) (file-based, type-safe routes)
-- **Library**: [React 19](https://react.dev/)
-- **Language**: [TypeScript](https://www.typescriptlang.org/)
-- **Styling**: [Tailwind CSS v4](https://tailwindcss.com/)
-- **UI Components**: [Radix UI](https://www.radix-ui.com/) & [Lucide Icons](https://lucide.dev/)
-- **Bundler & Build Tool**: [Vite](https://vitejs.dev/)
+The public demo runs on Vercel. Import the repository, select Node.js 22 or newer, and use `npm run build`. Deploy the server and assets together so routes and the authentication callback are available. When enabling sign-in, add the Supabase variables and production redirect, then [apply and verify the hosted database migrations](docs/database.md#apply-migrations-to-a-hosted-project) before deploying the client. This includes the progress and operation-deduplication migrations as well as any pending schema updates.
 
----
+The default local production build emits a Cloudflare Worker configuration under `.output/server/`. To run that build locally with Wrangler installed, use `npx wrangler dev --local --config .output/server/wrangler.json` from the repository root. `npm run dev` is the simplest way to start the app while editing.
 
-## 📁 Project Structure
+## Contributing
 
-```
-DSA_Studio/
-├── .github/
-│   └── workflows/              # CI (typecheck, tests, build) & community bot
-├── public/                     # Static assets & icons
-├── src/
-│   ├── components/             # Reusable UI components
-│   │   ├── ui/                 # Radix-based UI building blocks (shadcn/ui)
-│   │   ├── AppHeader.tsx       # Top navigation header & search bar
-│   │   ├── AppShell.tsx        # Responsive shell layout
-│   │   ├── AppSidebar.tsx      # Topic navigation sidebar
-│   │   ├── DifficultyBadge.tsx # Easy / Medium / Hard badge
-│   │   ├── EmptyState.tsx      # Placeholder for empty lists & no search results
-│   │   ├── LevelAccordion.tsx  # Collapsible level with its problem table
-│   │   ├── PlatformBadge.tsx   # LeetCode / GFG / CSES / AtCoder badge
-│   │   ├── ProblemNotes.tsx    # Per-problem notes popover / sheet
-│   │   ├── ProblemTable.tsx    # Problem rows with solve, bookmark & revision toggles
-│   │   └── ProgressBar.tsx
-│   ├── data/                   # Curated DSA problem catalogs
-│   │   ├── problems.ts         # Main dataset & types
-│   │   ├── dsa-topics.ts       # Core topic definitions
-│   │   ├── remaining-topics.ts
-│   │   ├── roadmap.ts          # Topic roadmap hierarchy
-│   │   └── roadmap-additions.ts
-│   ├── hooks/                  # Custom React hooks
-│   ├── lib/                    # Contexts, stores, theme, & utilities
-│   │   ├── progress-store.ts   # LocalStorage progress sync
-│   │   ├── search-context.tsx  # Global search state
-│   │   ├── theme.ts            # Light / dark mode
-│   │   ├── error-*.ts          # Server error capture & fallback error page
-│   │   └── utils.ts
-│   ├── routes/                 # TanStack file-based routes
-│   │   ├── README.md           # Routing conventions — read before adding routes
-│   │   ├── __root.tsx          # App shell layout route
-│   │   ├── index.tsx           # Dashboard
-│   │   ├── practice.tsx        # Practice catalog
-│   │   ├── bookmarks.tsx       # Saved problems
-│   │   ├── revision.tsx        # Problems flagged for revision
-│   │   ├── progress.tsx        # Analytics & completion stats
-│   │   └── topics.$slug.tsx    # Individual topic view
-│   ├── routeTree.gen.ts        # ⚠️ Auto-generated by TanStack Router — do not edit
-│   ├── router.tsx              # Router instantiation
-│   ├── server.ts               # SSR server entry (wraps requests with error handling)
-│   ├── start.ts                # TanStack Start setup & server middleware
-│   └── styles.css              # Global styling & Tailwind rules
-├── tests/
-│   └── data-safety.test.mjs    # Progress-store regression tests
-├── package.json
-├── tsconfig.json
-└── vite.config.ts
-```
+Read the [contribution guide](CONTRIBUTING.md), then look through [open issues](https://github.com/KanishJebaMathewM/DSA_Studio/issues) or [good first issues](https://github.com/KanishJebaMathewM/DSA_Studio/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). Useful contributions include correcting a problem link, improving a practice filter, adding a visualization, making the interface more accessible, and extending documentation or tests.
 
----
+- **Problems and topics.** Start in [`src/data/`](src/data/). For core problems, add the metadata to the appropriate catalog and place the ID in the matching topic level. For extra practice, add metadata to `ADDITIONAL_PROBLEMS` in [`roadmap-additions.ts`](src/data/roadmap-additions.ts) and put the ID under its topic slug in `ADDITIONAL_PLACEMENTS`. The app generates the Additional Practice level from those placements. Update [`roadmap.ts`](src/data/roadmap.ts) when changing the ordered learning path.
+- **Routes and components.** Follow the [routing conventions](src/routes/README.md). Shared UI lives in [`src/components/`](src/components/).
+- **Visualizations.** Use the [registry and step generators](src/lib/visualizations/) as a starting point. Add coverage in [`tests/`](tests/) for input parsing and step output.
+- **Database work.** Start with the [database development guide](docs/database.md) before changing a migration or access policy.
 
-## ⚡ Getting Started
+## Community
 
-### Prerequisites
+Join the [Discord community](https://discord.gg/7MhyE48Au) for discussion. Use [GitHub Issues](https://github.com/KanishJebaMathewM/DSA_Studio/issues) for bugs and proposals. You can also [star](https://github.com/KanishJebaMathewM/DSA_Studio/stargazers) or [fork](https://github.com/KanishJebaMathewM/DSA_Studio/fork) the repository.
 
-- **Node.js**: `^20.19.0 || >=22.12.0`
-- **Package manager**: npm (official)
+Thanks to the [contributors](https://github.com/KanishJebaMathewM/DSA_Studio/graphs/contributors) who have shaped the problem sets, interface, and documentation.
 
-### Installation & Local Run
+[![DSA Studio contributors](https://contrib.rocks/image?repo=KanishJebaMathewM/DSA_Studio&max=500)](https://github.com/KanishJebaMathewM/DSA_Studio/graphs/contributors)
 
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/KanishJebaMathewM/DSA_Studio.git
-   cd DSA_Studio
-   ```
-
-2. **Install dependencies:**
-   ```bash
-   npm ci
-   ```
-
-3. **Start the development server:**
-   ```bash
-   npm run dev
-   ```
-
-4. **Open in your browser:**
-   Open the local URL printed in your terminal.
-
-### Available Scripts
-
-| Script | Purpose |
-| :--- | :--- |
-| `npm run dev` | Starts the Vite development server with hot-reload |
-| `npm run build` | Builds the client and server output for production |
-| `npm run preview` | Previews the production build locally |
-| `npm test` | Runs data-safety regression tests |
-| `npm run lint` | Runs ESLint across the codebase |
-| `npm run format` | Formats all files using Prettier |
-
-**Note:** The data-safety tests require Node.js `v22.6.0` or later, or Bun, because they import TypeScript files directly.
-
----
-
-## 🚀 Deployment
-
-### Vercel Deployment
-
-1. Import the repository into your Vercel Dashboard.
-2. Configure project settings:
-   - **Framework Preset**: Other / Vite
-   - **Root Directory**: `./`
-   - **Build Command**: `npm run build`
-   - **Output Directory**: `.output/public`
-3. Click **Deploy**.
-
----
-
-## 🤝 Contributing
-
-Contributions are warmly welcomed! Whether you want to add new curated problems, fix broken problem links, enhance problem descriptions, or improve the UI, here is how you can get started:
-
-### Adding New Problems
-
-1. **Fork the repository** on GitHub.
-2. **Clone your fork** locally:
-   ```bash
-   git clone https://github.com/YOUR_USERNAME/DSA_Studio.git
-   cd DSA_Studio
-   ```
-3. **Edit the problem catalogs** in `src/data/problems.ts` or `src/data/dsa-topics.ts`:
-   ```typescript
-   p(
-     "unique-problem-slug",
-     "Problem Title",
-     "https://leetcode.com/problems/your-problem-slug/",
-     "LeetCode", // or "GFG" / "CSES" / "AtCoder"
-     "Medium"    // "Easy" | "Medium" | "Hard"
-   )
-   ```
-4. **Test your changes** locally:
-   ```bash
-   npm run build
-   npm run lint
-   ```
-5. **Commit and push** to your fork:
-   ```bash
-   git checkout -b feat/add-topic-problems
-   git commit -m "feat: add [Problem Name] to [Topic]"
-   git push origin feat/add-topic-problems
-   ```
-6. **Open a Pull Request** to the `main` branch of `https://github.com/KanishJebaMathewM/DSA_Studio`.
-
-> 💡 **Tip:** Have questions or want to discuss an idea before opening a PR? Join our [Discord community](https://discord.gg/7MhyE48Au) and talk directly with the maintainers and contributors!
-
----
-
-## 💬 Community & Discussion
-
-Join our growing community of developers, competitive programmers, and open-source contributors!
-
-<div align="center">
-
-[![Discord Banner](https://img.shields.io/badge/Discord-Connect%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/7MhyE48Au)
-
-</div>
-
-- **Discord Server:** [https://discord.gg/7MhyE48Au](https://discord.gg/7MhyE48Au)
-- **What we do on Discord:**
-  - 💬 **DSA & Algorithm Discussion:** Clarify algorithmic intuition, discuss time/space complexity, and solve tricky edge cases together.
-  - 🛠️ **Project Collaboration:** Discuss DSA Studio's roadmap, request new features, report bugs, and coordinate pull requests.
-  - 🌐 **Open-Source Networking:** Share, discuss, and collaborate on other open-source projects, developer tools, and portfolios.
-  - 💼 **Interview & Coding Contest Prep:** Discuss active LeetCode, Codeforces, and AtCoder contests and share technical interview experiences.
-- **GitHub Discussions & Issues:** [GitHub Issues](https://github.com/KanishJebaMathewM/DSA_Studio/issues)
-- **Repository:** [https://github.com/KanishJebaMathewM/DSA_Studio](https://github.com/KanishJebaMathewM/DSA_Studio)
-
----
-
-## 👥 Contributors
-
-A huge thank you to everyone contributing to DSA Studio! ❤️
-
-[![Contributors](https://contrib.rocks/image?repo=KanishJebaMathewM/DSA_Studio&max=500)](https://github.com/KanishJebaMathewM/DSA_Studio/graphs/contributors)
-
----
-
-## 📄 License
+## License
 
 DSA Studio is licensed under the [GNU Affero General Public License v3.0 only](LICENSE) (`AGPL-3.0-only`).
 
-Previous releases and copies distributed under the original MIT licence retain the permissions granted by the [original MIT License](LICENSE-MIT). Moving forward, newly published project releases and contributions are covered by AGPL-3.0-only.
+Previous releases and copies distributed under the [MIT license](LICENSE-MIT) retain those permissions. New releases and contributions use AGPL-3.0-only. Contributors retain copyright unless they enter a separate agreement. Third-party code and assets retain their applicable licenses and notices.
 
-Forking, modifying, redistributing, commercial use and network deployment are permitted subject to the licence terms. If you modify DSA Studio and make the modified version available to users through a network service, Section 13 requires you to provide the Corresponding Source of your modified version to those users through a standard, accessible mechanism.
-
-For deployed modified versions, configure `VITE_SOURCE_URL` to a public location containing the exact Corresponding Source offered by that deployment. The application otherwise links to this repository as the source for the unmodified project.
-
-The licence does not require contributors to submit improvements back to this repository. Contributors retain copyright in their contributions unless they enter a separate agreement otherwise. Third-party dependencies and copied components remain subject to their own licences and notices.
+If you modify DSA Studio and make the modified version available to users over a network, Section 13 requires offering those users the corresponding source. For a modified deployment, set `VITE_SOURCE_URL` to a public location containing the exact corresponding source. The unmodified app links to this repository by default.

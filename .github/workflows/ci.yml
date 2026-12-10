@@ -36,3 +36,38 @@ jobs:
 
       - name: Build production bundle
         run: npm run build
+
+  db-tests:
+    name: Database Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "npm"
+
+      - name: Install Supabase CLI (pinned)
+        run: npm install -g supabase@3.5.0
+
+      - name: Start local Supabase
+        run: supabase start
+        timeout-minutes: 10
+        # supabase/config.jsonc is present and complete.
+        # project_id: DSA_Studio, db.major_version: 17.
+        # Docker must be available on the runner (ubuntu-latest provides it).
+        # supabase start pulls ~1 GB of Docker images on first run; the 10-minute
+        # timeout guards against silent stalls caused by image-pull rate limits or
+        # transient network failures on the GitHub Actions runner.
+
+      - name: Apply migrations
+        run: supabase db push --local
+
+      - name: Run pgTAP database tests
+        run: supabase test db
+        # Runs all files in supabase/tests/database/.
+        # Non-zero exit on any failing test — no skip flags.

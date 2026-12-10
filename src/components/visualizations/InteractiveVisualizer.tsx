@@ -1,42 +1,97 @@
-import { useMemo, useState } from "react";
-import { ChevronDown, RotateCcw, Sparkles } from "lucide-react";
+import { useId, useMemo, useState } from "react";
+import { ChevronDown, Link2, RotateCcw, Sparkles } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useStepPlayer } from "@/hooks/use-step-player";
+import { DEFAULT_SCENE_CAMERA } from "@/lib/visualizations/camera";
 import { GraphVisualization } from "./GraphVisualization";
 import { SortingVisualization } from "./SortingVisualization";
+import { SpatialVisualization } from "./SpatialVisualization";
+import { TraceDetails, TraceStage } from "./TraceVisualization";
 import { VisualizationControls } from "./VisualizationControls";
 import type {
   GraphInput,
   GraphStep,
   SortingInput,
   SortingStep,
+  TraceInput,
+  TraceStep,
   VisualizationDefinition,
 } from "@/lib/visualizations/types";
 
-export function InteractiveVisualizer({
+export function InteractiveVisualizer(props: {
+  definition: VisualizationDefinition;
+  className?: string;
+  initialStep?: number;
+}) {
+  return (
+    <VisualizationPlayer key={props.definition.id + ":" + (props.initialStep ?? 1)} {...props} />
+  );
+}
+
+function VisualizationPlayer({
   definition,
   className = "",
+  initialStep,
 }: {
   definition: VisualizationDefinition;
   className?: string;
+  initialStep?: number;
 }) {
-  const [input, setInput] = useState<GraphInput | SortingInput>(definition.defaultInput);
+  const [input, setInput] = useState<GraphInput | SortingInput | TraceInput>(
+    definition.defaultInput,
+  );
   const [raw, setRaw] = useState(definition.defaultValueText);
   const [error, setError] = useState<string | null>(null);
   const [speed, setSpeed] = useState(1);
+  const [view, setView] = useState<"2D" | "3D">("2D");
+  const [camera, setCamera] = useState(DEFAULT_SCENE_CAMERA);
   const [customOpen, setCustomOpen] = useState(false);
+  const [linkFeedback, setLinkFeedback] = useState("");
+  const inputId = useId();
 
   const steps = useMemo(() => {
     if (definition.kind === "graph") {
       return definition.generateSteps(input as GraphInput) as GraphStep[];
     }
+    if (definition.kind === "trace") {
+      return definition.generateSteps(input as TraceInput);
+    }
     return definition.generateSteps(input as SortingInput) as SortingStep[];
   }, [definition, input]);
 
-  const player = useStepPlayer(steps.length, speed);
+  const player = useStepPlayer(steps.length, speed, (initialStep ?? 1) - 1);
   const step = steps[Math.min(player.index, steps.length - 1)];
+  const trace = definition.kind === "trace" ? (step as TraceStep) : undefined;
+  const traceSteps = definition.kind === "trace" ? (steps as TraceStep[]) : [];
+  const searchStep = definition.kind === "search" ? (step as SortingStep) : undefined;
+  const detail =
+    trace ??
+    (searchStep?.lesson && searchStep.search
+      ? {
+          ...searchStep.lesson,
+          message: searchStep.message,
+          lanes: [],
+          facts: [
+            { label: "Target", value: searchStep.search.target },
+            { label: "Comparisons", value: searchStep.lesson.comparisons },
+            {
+              label: "Candidates",
+              value: Math.max(0, searchStep.search.right - searchStep.search.left + 1),
+            },
+          ],
+        }
+      : undefined);
+  const titles = trace
+    ? traceSteps.map(({ title }) => title)
+    : searchStep
+      ? (steps as SortingStep[]).map((item) => item.lesson?.title ?? item.message)
+      : [];
+  const chartScale = Math.max(
+    1,
+    ...traceSteps.flatMap((entry) => entry.chart?.map(({ value }) => value) ?? []),
+  );
 
   const applyCustomInput = () => {
     const result = definition.parseInput(raw);
@@ -45,49 +100,172 @@ export function InteractiveVisualizer({
       return;
     }
     setError(null);
+    player.reset();
     setInput(result.input);
     setCustomOpen(false);
   };
 
   const restoreDefault = () => {
+    player.reset();
     setInput(definition.defaultInput);
     setRaw(definition.defaultValueText);
     setError(null);
   };
 
-  return (
-    <div className={`space-y-3.5 ${className}`}>
-      {/* Visual Canvas Area */}
-      {definition.kind === "graph" && step ? (
-        <GraphVisualization input={input as GraphInput} step={step as GraphStep} />
-      ) : step ? (
-        <SortingVisualization input={input as SortingInput} step={step as SortingStep} />
-      ) : null}
+  async function copyStepLink() {
+    const url = new URL(window.location.href);
+    url.searchParams.set("step", String(player.index + 1));
+    try {
+      await navigator.clipboard.writeText(url.href);
+      setLinkFeedback("Step " + (player.index + 1) + " link copied.");
+    } catch {
+      setLinkFeedback("Copy this link: " + url.href);
+    }
+  }
 
-      {/* Step Explanation Status Banner */}
-      <div
-        className="rounded-lg border border-border/80 bg-surface-muted/80 px-3.5 py-2.5 text-sm text-foreground shadow-xs"
-        role="status"
-        aria-live="polite"
-      >
-        <span className="font-semibold text-primary mr-1.5">Step {player.index + 1}:</span>
-        {step?.message}
+  const controls = (
+    <VisualizationControls
+      index={player.index}
+      total={steps.length}
+      playing={player.playing}
+      speed={speed}
+      atStart={player.atStart}
+      atEnd={player.atEnd}
+      onToggle={player.toggle}
+      onNext={player.next}
+      onPrev={player.prev}
+      onReset={player.reset}
+      onSeek={player.seek}
+      onSpeedChange={setSpeed}
+    />
+  );
+
+  const stage = trace ? (
+    <TraceStage step={trace} scale={chartScale} />
+  ) : definition.kind === "graph" ? (
+    <GraphVisualization
+      input={input as GraphInput}
+      step={step as GraphStep}
+      spatial={
+        view === "3D" && (
+          <SpatialVisualization
+            scene={{ kind: "graph", input: input as GraphInput, step: step as GraphStep }}
+            camera={camera}
+            setCamera={setCamera}
+          />
+        )
+      }
+    />
+  ) : (
+    <SortingVisualization
+      step={step as SortingStep}
+      spatial={
+        view === "3D" && (
+          <SpatialVisualization
+            scene={{ kind: "array", step: step as SortingStep }}
+            camera={camera}
+            setCamera={setCamera}
+          />
+        )
+      }
+    />
+  );
+
+  return (
+    <div
+      role="region"
+      aria-label={definition.name + " player"}
+      aria-keyshortcuts="ArrowLeft ArrowRight"
+      tabIndex={0}
+      className={
+        "space-y-3.5 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring " +
+        className
+      }
+      onKeyDown={(event) => {
+        if (event.target !== event.currentTarget || event.altKey || event.ctrlKey || event.metaKey)
+          return;
+        if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+          event.preventDefault();
+          if (event.key === "ArrowLeft") player.prev();
+          else player.next();
+        }
+      }}
+    >
+      {!trace && (
+        <div role="group" aria-label="Visualization view" className="flex justify-end gap-1">
+          {(["2D", "3D"] as const).map((mode) => (
+            <Button
+              key={mode}
+              type="button"
+              size="sm"
+              variant={mode === view ? "secondary" : "ghost"}
+              aria-pressed={mode === view}
+              onClick={() => setView(mode)}
+            >
+              {mode}
+            </Button>
+          ))}
+        </div>
+      )}
+      <div className="@container">
+        {detail ? (
+          <>
+            <div className="grid min-w-0 gap-3 @min-[48rem]:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+              <div className="min-w-0 space-y-3">
+                {stage}
+                {controls}
+              </div>
+              <TraceDetails
+                step={detail}
+                code={definition.theory.pseudocode}
+                index={player.index}
+                total={steps.length}
+              />
+            </div>
+            <nav
+              aria-label="Walkthrough steps"
+              className="mt-3 flex gap-2 overflow-x-auto rounded-xl border border-border/70 bg-card p-2"
+            >
+              {titles.map((title, index) => (
+                <Button
+                  key={index}
+                  type="button"
+                  size="sm"
+                  variant={index === player.index ? "default" : "outline"}
+                  aria-current={index === player.index ? "step" : undefined}
+                  className="shrink-0"
+                  onClick={() => player.seek(index)}
+                >
+                  <span className="tabular-nums">{index + 1}.</span> {title}
+                </Button>
+              ))}
+            </nav>
+          </>
+        ) : (
+          <div className="space-y-3">
+            {stage}
+            <p
+              role="status"
+              className="rounded-lg border border-border/80 bg-surface-muted/80 px-3.5 py-2.5 text-sm text-foreground"
+            >
+              <span className="mr-1.5 font-semibold text-primary">Step {player.index + 1}:</span>
+              {step.message}
+            </p>
+            {controls}
+          </div>
+        )}
       </div>
 
-      {/* Playback Controls */}
-      <VisualizationControls
-        index={player.index}
-        total={steps.length}
-        playing={player.playing}
-        speed={speed}
-        atStart={player.atStart}
-        atEnd={player.atEnd}
-        onToggle={player.toggle}
-        onNext={player.next}
-        onPrev={player.prev}
-        onReset={player.reset}
-        onSpeedChange={setSpeed}
-      />
+      {initialStep !== undefined && input === definition.defaultInput && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" variant="outline" size="sm" onClick={copyStepLink}>
+            <Link2 aria-hidden="true" /> Copy step link
+          </Button>
+          <span role="status" className="break-all text-xs text-muted-foreground">
+            {linkFeedback}
+          </span>
+        </div>
+      )}
 
       {/* Custom Input Accordion */}
       <Collapsible
@@ -104,7 +282,7 @@ export function InteractiveVisualizer({
           >
             <span className="flex items-center gap-1.5">
               <Sparkles className="h-3.5 w-3.5 text-primary" />
-              Custom input configuration
+              Custom input
             </span>
             <ChevronDown
               aria-hidden="true"
@@ -114,14 +292,11 @@ export function InteractiveVisualizer({
         </CollapsibleTrigger>
         <CollapsibleContent className="pt-3">
           <div className="space-y-2">
-            <label
-              htmlFor={`visualization-input-${definition.id}`}
-              className="text-xs font-medium text-foreground"
-            >
+            <label htmlFor={inputId} className="text-xs font-medium text-foreground">
               {definition.inputHint}
             </label>
             <Textarea
-              id={`visualization-input-${definition.id}`}
+              id={inputId}
               value={raw}
               onChange={(e) => {
                 setRaw(e.target.value);
@@ -130,11 +305,12 @@ export function InteractiveVisualizer({
               rows={3}
               className="font-mono text-xs bg-surface border-border text-foreground"
               aria-invalid={!!error}
-              aria-describedby={error ? `visualization-input-error-${definition.id}` : undefined}
+              aria-describedby={error ? `${inputId}-error` : undefined}
             />
             {error && (
               <p
-                id={`visualization-input-error-${definition.id}`}
+                id={`${inputId}-error`}
+                role="alert"
                 className="text-xs font-medium text-destructive"
               >
                 {error}
