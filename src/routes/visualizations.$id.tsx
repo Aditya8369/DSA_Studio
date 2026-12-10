@@ -17,7 +17,7 @@ import { AppShell } from "@/components/AppShell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { InteractiveVisualizer } from "@/components/visualizations/InteractiveVisualizer";
-import { getVisualization } from "@/lib/visualizations/registry";
+import { getVisualization, getVisualizationsForTopic } from "@/lib/visualizations/registry";
 import { getTopic } from "@/data/problems";
 
 export const Route = createFileRoute("/visualizations/$id")({
@@ -59,6 +59,7 @@ function VisualizationLearningPage() {
   if (!visualization) throw notFound();
 
   const topic = getTopic(visualization.topicSlug);
+  const topicLessons = getVisualizationsForTopic(visualization.topicSlug);
   const { theory } = visualization;
 
   const handleCopyCode = async () => {
@@ -107,7 +108,31 @@ function VisualizationLearningPage() {
 
         {/* Interactive visualization */}
         <section aria-label="Interactive visualization" className="space-y-3">
-          <div className="rounded-xl border border-border/70 bg-card p-4 sm:p-6 shadow-sm">
+          {topicLessons.length > 1 && (
+            <nav
+              aria-label={`${topic?.name ?? "Topic"} visualizations`}
+              className="flex flex-wrap items-center gap-1.5"
+            >
+              {topicLessons.map(({ id: lessonId, name }) => (
+                <Button
+                  key={lessonId}
+                  asChild
+                  size="sm"
+                  variant={lessonId === id ? "secondary" : "outline"}
+                >
+                  <Link
+                    to="/visualizations/$id"
+                    params={{ id: lessonId }}
+                    search={{}}
+                    aria-current={lessonId === id ? "page" : undefined}
+                  >
+                    {name}
+                  </Link>
+                </Button>
+              ))}
+            </nav>
+          )}
+          <div className="rounded-xl border border-border/70 bg-card p-3 sm:p-4 shadow-sm">
             <InteractiveVisualizer definition={visualization} initialStep={step ?? 1} />
           </div>
           <Button asChild variant="outline">

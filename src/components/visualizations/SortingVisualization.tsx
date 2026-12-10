@@ -7,7 +7,7 @@ const colors = {
   swapped: "bg-primary",
   complete: "bg-success",
   outside: "bg-muted-foreground/20",
-  pending: "bg-sky-500",
+  pending: "bg-primary/65",
 };
 
 export function SortingVisualization({

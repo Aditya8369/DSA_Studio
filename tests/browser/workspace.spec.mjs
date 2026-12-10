@@ -1,0 +1,98 @@
+import { expect, test } from "@playwright/test";
+
+test("workspace navigation lives in the sidebar and Go Pro stays in the header", async ({
+  page,
+}) => {
+  const response = await page.goto("/");
+  expect(response.status()).toBe(200);
+  expect(response.headers()["x-content-type-options"]).toBe("nosniff");
+  expect(response.headers()["content-security-policy"]).toContain("frame-ancestors 'none'");
+
+  await expect(page.getByRole("link", { name: "Browse problems" })).toBeVisible();
+  if (page.viewportSize().width < 768) {
+    await page.getByRole("button", { name: "Toggle sidebar" }).click();
+  }
+
+  const workspace = page.getByRole("navigation", { name: "Workspace", exact: true });
+  for (const destination of ["Dashboard", "Topic Tracks", "My Sheets"]) {
+    await expect(workspace.getByRole("link", { name: destination, exact: true })).toBeInViewport();
+  }
+
+  const studyTools = page.getByRole("navigation", { name: "Study tools", exact: true });
+  for (const destination of ["Revision", "Bookmarks", "Notes Library", "Progress"]) {
+    await expect(studyTools.getByRole("link", { name: destination, exact: true })).toBeVisible();
+  }
+  await studyTools.getByRole("link", { name: "Progress", exact: true }).scrollIntoViewIfNeeded();
+  await expect(studyTools.getByRole("link", { name: "Progress", exact: true })).toBeInViewport();
+  expect(
+    await page.locator('[data-sidebar="content"]').evaluate((element) => element.scrollTop),
+  ).toBeGreaterThan(0);
+
+  const visualizationLab = page.getByRole("navigation", {
+    name: "Visualization Lab",
+    exact: true,
+  });
+  await expect(
+    visualizationLab.getByRole("link", { name: "Visualization Lab", exact: true }),
+  ).toBeInViewport();
+  await expect(visualizationLab.getByRole("link", { name: "Source", exact: true })).toHaveCount(0);
+  await expect(workspace.getByRole("link", { name: "Problem Library", exact: true })).toHaveCount(
+    0,
+  );
+
+  await visualizationLab.getByRole("link", { name: "Visualization Lab", exact: true }).click();
+  await expect(page).toHaveURL(/\/visualizations\/?$/);
+  const pro = page.getByRole("banner").getByRole("link", { name: "Go Pro" });
+  await expect(pro).toBeVisible();
+  await pro.click();
+  await expect(page.getByRole("heading", { name: "Plans and pricing" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    page.viewportSize().width,
+  );
+});
+
+test("wallpaper selections update the palette and live 3D scene", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("dsa-sheet-theme", "dark");
+    localStorage.setItem("dsa-studio-theme-preset", "mountain-observatory");
+  });
+  await page.goto("/visualizations/bubble-sort");
+  await expect(page.locator('img[src="/themes/mountain-observatory/night.webp"]')).toHaveCount(1);
+  await page.getByRole("button", { name: "3D" }).click();
+  const canvas = page.getByRole("img", { name: /3D view/ });
+  await expect(canvas).toBeVisible();
+  const readPalette = () =>
+    page.evaluate(() => {
+      const tokens = getComputedStyle(document.documentElement);
+      return ["--primary", "--accent", "--card"].map((token) => tokens.getPropertyValue(token));
+    });
+  const city = await readPalette();
+  const inspectScene = () => canvas.evaluate((element) => element.toDataURL());
+  const cityScene = await inspectScene();
+  await page.getByRole("button", { name: "Open theme library" }).click();
+  await page.getByRole("button", { name: /Copper Canyon/ }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "cozy-room");
+  const canyon = await readPalette();
+  expect(canyon[0]).toContain("174");
+  expect(canyon.every((token, index) => token !== city[index])).toBe(true);
+  await expect.poll(inspectScene).not.toBe(cityScene);
+});
+
+test("guest visitors are redirected from private routes and OAuth navigation stays same-origin", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/profile");
+  await expect(page).toHaveURL(/\/login\?/);
+  expect(new URL(page.url()).searchParams.get("next")).toBe("/profile");
+  const callback = await request.get("/auth/callback", {
+    params: { next: "https://example.com/" },
+    maxRedirects: 0,
+  });
+  expect(callback.status()).toBe(303);
+  const location = callback.headers().location;
+  expect(location).toMatch(/^\/login\?/);
+  expect(new URL(location, page.url()).searchParams.get("next")).toBe("/");
+  expect(callback.headers()["referrer-policy"]).toBe("no-referrer");
+  expect(callback.headers()["cache-control"]).toContain("no-store");
+});

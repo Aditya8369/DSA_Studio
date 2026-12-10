@@ -114,6 +114,8 @@ Open the local URL displayed in your terminal to explore the project and test it
 
 ### 5. Create a New Branch
 
+To claim an open issue, post `claim` or `/claim` as its own comment. GitHub will add your account to the issue's assignees.
+
 Create a separate branch for your changes:
 
 ```bash
