@@ -33,12 +33,12 @@ export const THEME_PRESETS: ThemePreset[] = [
   {
     id: "cozy-room",
     name: "Copper Canyon",
-    tagline: "Sandstone & Moonlight",
-    description: "Sculpted apricot sandstone by day and a copper canyon under starlight.",
+    tagline: "Sandstone & Sea Glass",
+    description: "Sculpted apricot sandstone paired with a cool, sea-glass teal accent.",
     hasArtwork: true,
     accentColor: {
-      light: "#A04C34",
-      dark: "#EDA485",
+      light: "#176B62",
+      dark: "#78D8C0",
     },
     background: {
       light: "/themes/cozy-room/day.webp",

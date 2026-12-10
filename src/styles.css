@@ -141,6 +141,7 @@
   --attention: var(--primary);
   --attention-soft: var(--primary-soft);
   --attention-foreground: var(--primary);
+  --spatial-pending: color-mix(in oklab, var(--primary) 48%, var(--muted-foreground));
 
   --sidebar: oklch(1 0 0);
   --sidebar-foreground: oklch(0.28 0.04 265);
@@ -239,26 +240,27 @@
 /* Copper Canyon */
 html[data-theme="cozy-room"],
 [data-theme="cozy-room"] {
-  --primary: oklch(0.5 0.13 40);
+  --theme-hue: 40;
+  --primary: oklch(0.48 0.12 177);
   --primary-foreground: oklch(0.99 0 0);
-  --primary-soft: oklch(0.95 0.04 68);
+  --primary-soft: oklch(0.94 0.04 170);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: oklch(0.99 0 0);
-  --sidebar-accent: oklch(0.93 0.04 68);
-  --sidebar-accent-foreground: oklch(0.35 0.13 65);
+  --sidebar-accent: oklch(0.93 0.04 170);
+  --sidebar-accent-foreground: oklch(0.31 0.1 175);
   --ring: var(--primary);
   --sidebar-ring: var(--primary);
 }
 
 html[data-theme="cozy-room"].dark,
 [data-theme="cozy-room"].dark {
-  --primary: oklch(0.76 0.11 45);
-  --primary-foreground: oklch(0.14 0.03 65);
-  --primary-soft: oklch(0.28 0.06 70);
+  --primary: oklch(0.77 0.12 174);
+  --primary-foreground: oklch(0.16 0.03 174);
+  --primary-soft: oklch(0.29 0.06 174);
   --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: oklch(0.14 0.03 65);
-  --sidebar-accent: oklch(0.26 0.05 70);
-  --sidebar-accent-foreground: oklch(0.92 0.05 70);
+  --sidebar-primary-foreground: oklch(0.16 0.03 174);
+  --sidebar-accent: oklch(0.27 0.05 174);
+  --sidebar-accent-foreground: oklch(0.92 0.05 174);
   --ring: var(--primary);
   --sidebar-ring: var(--primary);
 }
@@ -266,6 +268,7 @@ html[data-theme="cozy-room"].dark,
 /* Cedar Vale */
 html[data-theme="greenhouse-studio"],
 [data-theme="greenhouse-studio"] {
+  --theme-hue: 152;
   --primary: oklch(0.5 0.15 152);
   --primary-foreground: oklch(0.99 0 0);
   --primary-soft: oklch(0.94 0.04 152);
@@ -293,6 +296,7 @@ html[data-theme="greenhouse-studio"].dark,
 /* Blue Hour City */
 html[data-theme="mountain-observatory"],
 [data-theme="mountain-observatory"] {
+  --theme-hue: 250;
   --primary: oklch(0.52 0.18 245);
   --primary-foreground: oklch(0.99 0 0);
   --primary-soft: oklch(0.94 0.04 245);
@@ -323,11 +327,60 @@ html[data-theme="mountain-observatory"].dark,
   --attention-foreground: oklch(0.91 0.07 60);
 }
 
+html:is(
+  [data-theme="cozy-room"],
+  [data-theme="greenhouse-studio"],
+  [data-theme="mountain-observatory"]
+) {
+  --theme-panel-opacity: 1;
+  --canvas: oklch(0.965 0.014 var(--theme-hue));
+  --background: oklch(0.975 0.014 var(--theme-hue) / var(--theme-panel-opacity));
+  --card: oklch(0.99 0.008 var(--theme-hue) / var(--theme-panel-opacity));
+  --surface: var(--card);
+  --surface-muted: oklch(0.95 0.015 var(--theme-hue));
+  --sidebar: var(--card);
+  --popover: oklch(0.992 0.009 var(--theme-hue));
+  --border: oklch(0.88 0.022 var(--theme-hue));
+  --accent: var(--primary-soft);
+  --accent-foreground: var(--sidebar-accent-foreground);
+  --secondary: oklch(0.94 0.014 var(--theme-hue));
+  --muted: var(--secondary);
+}
+
+html.dark:is(
+    [data-theme="cozy-room"],
+    [data-theme="greenhouse-studio"],
+    [data-theme="mountain-observatory"]
+  ) {
+  --canvas: oklch(0.145 0.023 var(--theme-hue));
+  --background: oklch(0.18 0.025 var(--theme-hue) / var(--theme-panel-opacity));
+  --card: oklch(0.21 0.024 var(--theme-hue) / var(--theme-panel-opacity));
+  --surface-muted: oklch(0.235 0.028 var(--theme-hue));
+  --sidebar: oklch(0.188 0.024 var(--theme-hue) / var(--theme-panel-opacity));
+  --popover: oklch(0.22 0.026 var(--theme-hue));
+  --border: oklch(0.34 0.03 var(--theme-hue));
+  --secondary: oklch(0.28 0.026 var(--theme-hue));
+  --muted: var(--secondary);
+}
+
+html[data-theme-artwork="true"]:is(
+    [data-theme="cozy-room"],
+    [data-theme="greenhouse-studio"],
+    [data-theme="mountain-observatory"]
+  ) {
+  --theme-panel-opacity: 0.96;
+}
+
+.go-pro-button,
 .lab-focus-cell {
   border-color: var(--attention);
   background: var(--attention-soft);
   color: var(--attention-foreground);
   box-shadow: 0 0 0 2px color-mix(in oklab, var(--attention) 20%, transparent);
+}
+
+.go-pro-button:hover {
+  background: color-mix(in oklab, var(--attention-soft) 85%, var(--attention));
 }
 
 @media (prefers-reduced-motion: no-preference) {

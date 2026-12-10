@@ -48,6 +48,28 @@ describe("InteractiveVisualizer", () => {
     expect(screen.getByRole("alert").textContent).toContain("Use an index from 0 to 4.");
   });
 
+  it("makes every supported array operation directly selectable", () => {
+    const definition = getVisualization("array-operations")!;
+    render(<InteractiveVisualizer definition={definition} />);
+
+    for (const operation of [
+      "Access",
+      "Update",
+      "Insert",
+      "Append",
+      "Delete",
+      "Pop",
+      "Search",
+      "Traverse",
+      "Swap",
+      "Reverse",
+    ]) {
+      const button = screen.getByRole("button", { name: operation });
+      fireEvent.click(button);
+      expect(button.getAttribute("aria-pressed"), operation).toBe("true");
+    }
+  });
+
   it("keeps the Binary Search comparison count and pseudocode in sync with keyboard navigation", () => {
     const definition = getVisualization("binary-search")!;
     render(<InteractiveVisualizer definition={definition} initialStep={2} />);
