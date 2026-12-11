@@ -40,6 +40,63 @@ describe("InteractiveVisualizer", () => {
     }
   });
 
+  it("offers the edge cases from the issue for Binary Search and Maximum Subarray", () => {
+    const binary = getVisualization("binary-search")!;
+    const labels = getVisualizationScenarios(binary).map(([label]) => label);
+    expect(labels).toContain("Target missing");
+    expect(labels).toContain("Duplicate values");
+
+    const absent = getVisualizationScenarios(binary).find(([label]) => label === "Target missing")!;
+    const absentInput = binary.parseInput(absent[1]);
+    if (!absentInput.ok) throw new Error(absentInput.error);
+    expect(binary.generateSteps(absentInput.input).at(-1)?.message).toContain("absent");
+
+    const duplicates = getVisualizationScenarios(binary).find(
+      ([label]) => label === "Duplicate values",
+    )!;
+    const { values } = (
+      binary.parseInput(duplicates[1]) as { ok: true; input: { values: number[] } }
+    ).input;
+    expect(new Set(values).size).toBeLessThan(values.length);
+
+    const maximum = getVisualization("maximum-subarray")!;
+    const allNegative = getVisualizationScenarios(maximum).find(
+      ([label]) => label === "All negative",
+    )!;
+    expect(allNegative[1].split(",").every((value) => Number(value) < 0)).toBe(true);
+    const parsed = maximum.parseInput(allNegative[1]);
+    if (!parsed.ok || maximum.kind !== "trace") throw new Error("Invalid All negative preset");
+    expect(maximum.generateSteps(parsed.input).at(-1)?.facts).toContainEqual({
+      label: "Best sum",
+      value: -2,
+    });
+  });
+
+  it("applies a preset through the parser, restarts playback, and keeps it editable", () => {
+    const definition = getVisualization("binary-search")!;
+    render(<InteractiveVisualizer definition={definition} />);
+    const timeline = screen.getByRole<HTMLInputElement>("slider", { name: "Step timeline" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Next step" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next step" }));
+    expect(timeline.value).toBe("2");
+
+    const preset = screen.getByRole("button", { name: "Duplicate values" });
+    fireEvent.click(preset);
+    expect(timeline.value).toBe("0");
+    expect(preset.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByText(/Look for:/).parentElement?.textContent).toContain("index 3");
+
+    fireEvent.click(screen.getByRole("button", { name: "Custom input" }));
+    const textbox = screen.getByRole<HTMLTextAreaElement>("textbox");
+    expect(textbox.value).toBe("4 | 1, 4, 4, 4, 4, 4, 9");
+    fireEvent.change(textbox, { target: { value: "9 | 1, 4, 4, 4, 4, 4, 9" } });
+    fireEvent.click(screen.getByRole("button", { name: "Apply input" }));
+    expect(timeline.value).toBe("0");
+    expect(preset.getAttribute("aria-pressed")).toBe("false");
+    expect(screen.queryByText(/Look for:/)).toBeNull();
+  });
+
   it("shows array shifts and lets a completed result feed the next operation", () => {
     const definition = getVisualization("array-operations")!;
     render(<InteractiveVisualizer definition={definition} />);

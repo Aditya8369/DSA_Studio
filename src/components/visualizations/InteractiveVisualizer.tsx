@@ -56,6 +56,10 @@ function VisualizationPlayer({
   const inputId = useId();
   const hasArrayOperations = definition.id === ARRAY_OPERATIONS_ID;
   const scenarios = getVisualizationScenarios(definition);
+  const activeScenario = scenarios.find(
+    ([, text, lookFor]) => text === appliedText && Boolean(lookFor),
+  );
+  const scenarioNoteId = inputId + "-scenario-note";
 
   const steps = useMemo(() => {
     if (definition.kind === "graph") {
@@ -213,33 +217,43 @@ function VisualizationPlayer({
         />
       )}
       {scenarios.length > 0 && (
-        <div
-          role="group"
-          aria-label="Input scenarios"
-          className="flex flex-wrap items-center gap-1.5"
-        >
-          <span className="mr-1 text-xs font-semibold text-muted-foreground">Try a case</span>
-          <Button
-            type="button"
-            size="sm"
-            variant={appliedText === definition.defaultValueText ? "secondary" : "outline"}
-            aria-pressed={appliedText === definition.defaultValueText}
-            onClick={restoreDefault}
+        <div className="space-y-1.5">
+          <div
+            role="group"
+            aria-label="Input scenarios"
+            className="flex flex-wrap items-center gap-1.5"
           >
-            Default
-          </Button>
-          {scenarios.map(([label, text]) => (
+            <span className="mr-1 text-xs font-semibold text-muted-foreground">Try a case</span>
             <Button
-              key={label}
               type="button"
               size="sm"
-              variant={appliedText === text ? "secondary" : "outline"}
-              aria-pressed={appliedText === text}
-              onClick={() => applyInput(text)}
+              variant={appliedText === definition.defaultValueText ? "secondary" : "outline"}
+              aria-pressed={appliedText === definition.defaultValueText}
+              onClick={restoreDefault}
             >
-              {label}
+              Default
             </Button>
-          ))}
+            {scenarios.map(([label, text, lookFor]) => (
+              <Button
+                key={label}
+                type="button"
+                size="sm"
+                variant={appliedText === text ? "secondary" : "outline"}
+                aria-pressed={appliedText === text}
+                aria-describedby={appliedText === text && lookFor ? scenarioNoteId : undefined}
+                title={lookFor || undefined}
+                onClick={() => applyInput(text)}
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
+          {activeScenario?.[2] && (
+            <p id={scenarioNoteId} className="text-xs text-muted-foreground">
+              <span className="font-semibold text-foreground">Look for: </span>
+              {activeScenario[2]}
+            </p>
+          )}
         </div>
       )}
       {!trace && (
