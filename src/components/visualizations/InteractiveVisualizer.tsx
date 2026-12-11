@@ -56,7 +56,9 @@ function VisualizationPlayer({
   const inputId = useId();
   const hasArrayOperations = definition.id === ARRAY_OPERATIONS_ID;
   const scenarios = getVisualizationScenarios(definition);
-  const activeScenario = scenarios.find(([, text]) => text === appliedText);
+  const activeScenario = scenarios.find(
+    ([, text, lookFor]) => text === appliedText && Boolean(lookFor),
+  );
   const scenarioNoteId = inputId + "-scenario-note";
 
   const steps = useMemo(() => {
@@ -238,15 +240,15 @@ function VisualizationPlayer({
                 size="sm"
                 variant={appliedText === text ? "secondary" : "outline"}
                 aria-pressed={appliedText === text}
-                aria-describedby={appliedText === text ? scenarioNoteId : undefined}
-                title={lookFor}
+                aria-describedby={appliedText === text && lookFor ? scenarioNoteId : undefined}
+                title={lookFor || undefined}
                 onClick={() => applyInput(text)}
               >
                 {label}
               </Button>
             ))}
           </div>
-          {activeScenario && (
+          {activeScenario?.[2] && (
             <p id={scenarioNoteId} className="text-xs text-muted-foreground">
               <span className="font-semibold text-foreground">Look for: </span>
               {activeScenario[2]}

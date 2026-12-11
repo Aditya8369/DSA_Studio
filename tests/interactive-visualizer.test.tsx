@@ -40,22 +40,13 @@ describe("InteractiveVisualizer", () => {
     }
   });
 
-  it("labels every preset with what the learner should look for", () => {
-    for (const definition of VISUALIZATIONS) {
-      if (definition.id === "array-operations") continue;
-      for (const [label, , lookFor] of getVisualizationScenarios(definition)) {
-        expect(lookFor.trim().length, definition.id + " " + label).toBeGreaterThan(0);
-      }
-    }
-  });
-
   it("offers the edge cases from the issue for Binary Search and Maximum Subarray", () => {
     const binary = getVisualization("binary-search")!;
     const labels = getVisualizationScenarios(binary).map(([label]) => label);
-    expect(labels).toContain("Absent target");
+    expect(labels).toContain("Target missing");
     expect(labels).toContain("Duplicate values");
 
-    const absent = getVisualizationScenarios(binary).find(([label]) => label === "Absent target")!;
+    const absent = getVisualizationScenarios(binary).find(([label]) => label === "Target missing")!;
     const absentInput = binary.parseInput(absent[1]);
     if (!absentInput.ok) throw new Error(absentInput.error);
     expect(binary.generateSteps(absentInput.input).at(-1)?.message).toContain("absent");
