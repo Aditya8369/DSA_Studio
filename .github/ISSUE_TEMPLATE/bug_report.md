@@ -27,3 +27,9 @@ What actually happened instead.
 
 ## Screenshots / Logs
 Add screenshots, error messages, or logs to help explain your problem.
+
+## Suggested Solution
+If you have an idea for how to fix this bug, describe it here (optional).
+
+## Additional Context
+Add any other context, notes, or links to related issues here.
