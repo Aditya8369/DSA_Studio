@@ -44,6 +44,7 @@ test("assigns the commenter without replacing the existing assignees", async () 
     "/claim",
     "Can I claim this?",
     "Hi!\nI'd like to CLAIM it.",
+    "I’d like to — claim — this issue.",
   ]) {
     const { run, calls } = setup({ comment: { body } });
     await run();
@@ -63,6 +64,9 @@ test("ignores PR comments, bots, closed issues, edited comments, and partial wor
     { comment: { body: "I'd like to work on this." } },
     { comment: { body: "Can I reclaim this?" } },
     { comment: { body: "Is anyone claiming this?" } },
+    { comment: { body: "réclaim" } },
+    { comment: { body: "re\u0301claim" } },
+    { comment: { body: "claimé" } },
   ]) {
     const { run, calls } = setup(payload);
     await run();
