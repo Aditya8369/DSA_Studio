@@ -236,12 +236,19 @@ export function generateMergeSortSteps(input: SortingInput): SortingStep[] {
   let comparisons = 0;
   let writes = 0;
 
-  const record = (array: number[], message: string, comparing: [number, number] | null = null) => {
+  const record = (
+    array: number[],
+    message: string,
+    comparing: [number, number] | null = null,
+    mergeOutput?: number[],
+    complete = false,
+  ) => {
     steps.push({
       array: [...array],
       comparing,
       swapped: false,
-      sortedIndices: [],
+      sortedIndices: complete ? array.map((_, index) => index) : [],
+      ...(mergeOutput ? { mergeOutput: [...mergeOutput] } : {}),
       metrics: { comparisons, writes },
       message,
     });
@@ -256,7 +263,10 @@ export function generateMergeSortSteps(input: SortingInput): SortingStep[] {
     }
 
     const middle = Math.floor((left + right) / 2);
-    record(values, `Split range [${left}, ${right}] into [${left}, ${middle}] and [${middle + 1}, ${right}].`);
+    record(
+      values,
+      `Split range [${left}, ${right}] into [${left}, ${middle}] and [${middle + 1}, ${right}].`,
+    );
 
     const leftValues = sortRange(left, middle);
     const rightValues = sortRange(middle + 1, right);
@@ -273,17 +283,24 @@ export function generateMergeSortSteps(input: SortingInput): SortingStep[] {
       if (leftValues[i] <= rightValues[j]) merged.push(leftValues[i++]);
       else merged.push(rightValues[j++]);
 
-      const preview = [...values];
-      merged.forEach((value, index) => { preview[left + index] = value; });
+      // Keep the source array unchanged while showing the temporary output.
+      // This ensures the highlighted comparison still points at source values.
       record(
-        preview,
+        values,
         `Merge output for range [${left}, ${right}]: [${merged.join(", ")}].`,
         [leftIndex, rightIndex],
+        merged,
       );
     }
 
-    while (i < leftValues.length) merged.push(leftValues[i++]);
-    while (j < rightValues.length) merged.push(rightValues[j++]);
+    while (i < leftValues.length) {
+      merged.push(leftValues[i++]);
+      record(values, `Copy remaining value into merge output for range [${left}, ${right}].`, null, merged);
+    }
+    while (j < rightValues.length) {
+      merged.push(rightValues[j++]);
+      record(values, `Copy remaining value into merge output for range [${left}, ${right}].`, null, merged);
+    }
 
     for (let index = 0; index < merged.length; index++) {
       values[left + index] = merged[index];
@@ -294,6 +311,6 @@ export function generateMergeSortSteps(input: SortingInput): SortingStep[] {
   }
 
   if (values.length > 0) sortRange(0, values.length - 1);
-  record(values, "Array sorted with merge sort.");
+  record(values, "Array sorted with merge sort.", null, undefined, true);
   return steps;
 }
