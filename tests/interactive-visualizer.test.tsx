@@ -1,15 +1,83 @@
 ﻿import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { InteractiveVisualizer } from "@/components/visualizations/InteractiveVisualizer";
-import { TOPICS } from "@/data/problems";
-import { getVisualization, getVisualizationsForTopic } from "@/lib/visualizations/registry";
+import { getProblem, TOPICS } from "@/data/problems";
+import {
+  getRelatedPracticeProblems,
+  getVisualization,
+  getVisualizationsForTopic,
+  VISUALIZATIONS,
+} from "@/lib/visualizations/registry";
+import { getVisualizationScenarios } from "@/lib/visualizations/scenarios";
 
 afterEach(cleanup);
 
 describe("InteractiveVisualizer", () => {
+  it("resolves related practice IDs against the catalog and ignores inherited keys", () => {
+    expect(getRelatedPracticeProblems("binary-search", getProblem).map(({ id }) => id)).toEqual([
+      "binary-search",
+      "search-insert-position",
+      "sqrtx",
+    ]);
+    expect(getRelatedPracticeProblems("constructor", getProblem)).toEqual([]);
+    expect(getRelatedPracticeProblems("__proto__", getProblem)).toEqual([]);
+  });
+
   it("provides a playable lesson for every catalog topic", () => {
     for (const topic of TOPICS) {
       expect(getVisualizationsForTopic(topic.slug).length, topic.name).toBeGreaterThan(0);
+    }
+  });
+
+  it("provides a valid alternate case for every algorithm lesson", () => {
+    for (const definition of VISUALIZATIONS) {
+      if (definition.id === "array-operations") continue;
+      const scenarios = getVisualizationScenarios(definition);
+      expect(scenarios.length, definition.id).toBeGreaterThan(0);
+      for (const [label, text] of scenarios) {
+        expect(definition.parseInput(text).ok, definition.id + " " + label).toBe(true);
+      }
+    }
+  });
+
+  it("shows array shifts and lets a completed result feed the next operation", () => {
+    const definition = getVisualization("array-operations")!;
+    render(<InteractiveVisualizer definition={definition} />);
+    fireEvent.click(screen.getByRole("button", { name: "Trace insert" }));
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Use result" }).disabled).toBe(
+      true,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Next step" }));
+    expect(screen.getByText("Move index 3 to 4.")).toBeDefined();
+    const timeline = screen.getByRole<HTMLInputElement>("slider", { name: "Step timeline" });
+    fireEvent.change(timeline, { target: { value: timeline.max } });
+    fireEvent.click(screen.getByRole("button", { name: "Use result" }));
+    expect(screen.getByLabelText<HTMLInputElement>("Array values").value).toBe("4, 5, 7, -2, 9");
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.change(screen.getByLabelText("Index"), { target: { value: "9" } });
+    fireEvent.click(screen.getByRole("button", { name: "Trace delete" }));
+    expect(screen.getByRole("alert").textContent).toContain("Use an index from 0 to 4.");
+  });
+
+  it("makes every supported array operation directly selectable", () => {
+    const definition = getVisualization("array-operations")!;
+    render(<InteractiveVisualizer definition={definition} />);
+
+    for (const operation of [
+      "Access",
+      "Update",
+      "Insert",
+      "Append",
+      "Delete",
+      "Pop",
+      "Search",
+      "Traverse",
+      "Swap",
+      "Reverse",
+    ]) {
+      const button = screen.getByRole("button", { name: operation });
+      fireEvent.click(button);
+      expect(button.getAttribute("aria-pressed"), operation).toBe("true");
     }
   });
 
