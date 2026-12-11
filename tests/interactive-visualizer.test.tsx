@@ -107,6 +107,53 @@ describe("InteractiveVisualizer", () => {
     ]);
   });
 
+  it("shows cumulative comparison and write counts that follow the current sorting step", () => {
+    const definition = getVisualization("bubble-sort")!;
+    render(<InteractiveVisualizer definition={definition} />);
+    const counters = () =>
+      [...screen.getByLabelText("Algorithm work counters").querySelectorAll("dd")].map(
+        (node) => node.textContent,
+      );
+
+    expect(counters()).toEqual(["0", "0"]);
+    fireEvent.click(screen.getByRole("button", { name: "Next step" }));
+    expect(counters()).toEqual(["1", "2"]);
+    fireEvent.click(screen.getByRole("button", { name: "Next step" }));
+    expect(counters()).toEqual(["2", "2"]);
+    fireEvent.click(screen.getByRole("button", { name: "Previous step" }));
+    expect(counters()).toEqual(["1", "2"]);
+
+    const timeline = screen.getByRole<HTMLInputElement>("slider", { name: "Step timeline" });
+    fireEvent.change(timeline, { target: { value: timeline.max } });
+    expect(counters()).toEqual(["20", "20"]);
+    fireEvent.click(screen.getByRole("button", { name: "Replay execution" }));
+    expect(counters()).toEqual(["0", "0"]);
+  });
+
+  it("recomputes sorting counters for custom input and after restoring the default", () => {
+    const definition = getVisualization("bubble-sort")!;
+    render(<InteractiveVisualizer definition={definition} />);
+    const counters = () =>
+      [...screen.getByLabelText("Algorithm work counters").querySelectorAll("dd")].map(
+        (node) => node.textContent,
+      );
+
+    fireEvent.click(screen.getByRole("button", { name: "Custom input" }));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "1, 2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Apply input" }));
+    expect(counters()).toEqual(["0", "0"]);
+
+    const timeline = screen.getByRole<HTMLInputElement>("slider", { name: "Step timeline" });
+    fireEvent.change(timeline, { target: { value: timeline.max } });
+    expect(counters()).toEqual(["1", "0"]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Custom input" }));
+    fireEvent.click(screen.getByRole("button", { name: "Restore default" }));
+    expect(counters()).toEqual(["0", "0"]);
+    fireEvent.change(timeline, { target: { value: timeline.max } });
+    expect(counters()).toEqual(["20", "20"]);
+  });
+
   it("seeks, restarts playback, and resets when applying an equally long trace", () => {
     const definition = getVisualization("selection-sort");
     if (!definition) throw new Error("Missing selection sort");

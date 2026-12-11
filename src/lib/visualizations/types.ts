@@ -19,11 +19,20 @@ export interface SortingInput {
   target?: number;
 }
 
+/** Cumulative work performed up to and including the current step. */
+export interface SortingStepMetrics {
+  /** Element-to-element comparisons made so far. */
+  comparisons: number;
+  /** Array element assignments made so far; a swap counts as two. */
+  writes: number;
+}
+
 export interface SortingStep {
   array: number[];
   comparing: [number, number] | null;
   swapped: boolean;
   sortedIndices: number[];
+  metrics?: SortingStepMetrics;
   search?: { left: number; right: number; mid: number | null; target: number; found: boolean };
   pointers?: { left: number; right: number; target: number; sum: number | null; found: boolean };
   dynamic?: { current: number | null; best: number[]; take?: number; skip?: number };
