@@ -1,8 +1,9 @@
 ﻿import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { InteractiveVisualizer } from "@/components/visualizations/InteractiveVisualizer";
-import { TOPICS } from "@/data/problems";
+import { getProblem, TOPICS } from "@/data/problems";
 import {
+  getRelatedPracticeProblems,
   getVisualization,
   getVisualizationsForTopic,
   VISUALIZATIONS,
@@ -12,6 +13,16 @@ import { getVisualizationScenarios } from "@/lib/visualizations/scenarios";
 afterEach(cleanup);
 
 describe("InteractiveVisualizer", () => {
+  it("resolves related practice IDs against the catalog and ignores inherited keys", () => {
+    expect(getRelatedPracticeProblems("binary-search", getProblem).map(({ id }) => id)).toEqual([
+      "binary-search",
+      "search-insert-position",
+      "sqrtx",
+    ]);
+    expect(getRelatedPracticeProblems("constructor", getProblem)).toEqual([]);
+    expect(getRelatedPracticeProblems("__proto__", getProblem)).toEqual([]);
+  });
+
   it("provides a playable lesson for every catalog topic", () => {
     for (const topic of TOPICS) {
       expect(getVisualizationsForTopic(topic.slug).length, topic.name).toBeGreaterThan(0);

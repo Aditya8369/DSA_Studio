@@ -1,3 +1,4 @@
+import type { Problem } from "../../data/problems.ts";
 import {
   DEFAULT_GRAPH_INPUT,
   formatGraphInput,
@@ -433,5 +434,40 @@ export function isVisualizationSupported(topicSlug: string, algorithm: string): 
   const target = algorithm.toLowerCase();
   return VISUALIZATIONS.some(
     (v) => v.topicSlug === topicSlug && v.algorithm.toLowerCase() === target,
+  );
+}
+
+export const RELATED_PRACTICE_PROBLEM_IDS: Record<string, string[]> = {
+  "binary-search": ["binary-search", "search-insert-position", "sqrtx"],
+  "maximum-subarray": [
+    "maximum-subarray",
+    "maximum-product-subarray",
+    "maximum-sum-of-two-non-overlapping-subarrays",
+  ],
+  "fenwick-prefix-query": [
+    "range-sum-query-mutable",
+    "gfg-count-inversions-fenwick",
+    "count-of-smaller-numbers-after-self-seg",
+  ],
+};
+
+export function resolveRelatedPracticeProblems(
+  problemIds: readonly string[],
+  getProblemById: (id: string) => Problem | undefined,
+): Problem[] {
+  return problemIds
+    .map(getProblemById)
+    .filter((problem): problem is Problem => problem !== undefined)
+    .slice(0, 3);
+}
+
+export function getRelatedPracticeProblems(
+  visualizationId: string,
+  getProblemById: (id: string) => Problem | undefined,
+): Problem[] {
+  if (!Object.hasOwn(RELATED_PRACTICE_PROBLEM_IDS, visualizationId)) return [];
+  return resolveRelatedPracticeProblems(
+    RELATED_PRACTICE_PROBLEM_IDS[visualizationId],
+    getProblemById,
   );
 }

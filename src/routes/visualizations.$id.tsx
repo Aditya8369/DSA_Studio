@@ -17,8 +17,12 @@ import { AppShell } from "@/components/AppShell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { InteractiveVisualizer } from "@/components/visualizations/InteractiveVisualizer";
-import { getVisualization, getVisualizationsForTopic } from "@/lib/visualizations/registry";
-import { getTopic } from "@/data/problems";
+import {
+  getRelatedPracticeProblems,
+  getVisualization,
+  getVisualizationsForTopic,
+} from "@/lib/visualizations/registry";
+import { getProblem, getTopic } from "@/data/problems";
 
 export const Route = createFileRoute("/visualizations/$id")({
   validateSearch: (search): { step?: number } => ({
@@ -59,6 +63,7 @@ function VisualizationLearningPage() {
   if (!visualization) throw notFound();
 
   const topic = getTopic(visualization.topicSlug);
+  const relatedProblems = getRelatedPracticeProblems(visualization.id, getProblem);
   const topicLessons = getVisualizationsForTopic(visualization.topicSlug);
   const { theory } = visualization;
 
@@ -140,6 +145,28 @@ function VisualizationLearningPage() {
               Practice this topic
             </Link>
           </Button>
+          {relatedProblems.length > 0 && (
+            <div className="space-y-3">
+              <h2 className="text-sm font-semibold text-foreground">Related practice problems</h2>
+              <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {relatedProblems.map((problem) => (
+                  <li key={problem.id}>
+                    <a
+                      href={problem.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex h-full items-center justify-between gap-3 rounded-xl border border-border/70 bg-card p-4 shadow-xs transition-colors hover:border-primary/50"
+                    >
+                      <span className="text-sm font-medium text-foreground">{problem.title}</span>
+                      <Badge variant="secondary" className="shrink-0 text-[11px]">
+                        {problem.difficulty}
+                      </Badge>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </section>
 
         {/* 1. Topic Overview */}
