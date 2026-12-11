@@ -11,6 +11,7 @@ import {
   formatSortingInput,
   generateBubbleSortSteps,
   generateInsertionSortSteps,
+  generateMergeSortSteps,
   generateSelectionSortSteps,
   parseSortingInput,
 } from "./sorting.ts";
@@ -316,6 +317,7 @@ export const VISUALIZATIONS: VisualizationDefinition[] = [
       ]
     }
   },
+  {
     id: "selection-sort",
     topicSlug: "sorting",
     name: "Selection Sort",
