@@ -190,7 +190,7 @@ function VisualizationPlayer({
       aria-keyshortcuts="ArrowLeft ArrowRight"
       tabIndex={0}
       className={
-        "space-y-3.5 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring " +
+        "space-y-3.5 rounded-xl pb-[env(safe-area-inset-bottom)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring " +
         className
       }
       onKeyDown={(event) => {
