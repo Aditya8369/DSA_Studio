@@ -117,7 +117,7 @@ export function VisualizationDialog({
         </div>
 
         {/* Interactive Visualization Engine & Step Controls */}
-        <InteractiveVisualizer key={definition.id} definition={definition} />
+        <InteractiveVisualizer key={definition.id} definition={definition} inDialog />
       </DialogContent>
     </Dialog>
   );

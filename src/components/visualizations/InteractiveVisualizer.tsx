@@ -12,7 +12,7 @@ import { GraphVisualization } from "./GraphVisualization";
 import { SortingVisualization } from "./SortingVisualization";
 import { SpatialVisualization } from "./SpatialVisualization";
 import { TraceDetails, TraceStage } from "./TraceVisualization";
-import { MobilePlaybackBar, VisualizationControls } from "./VisualizationControls";
+import { VisualizationControls } from "./VisualizationControls";
 import type {
   GraphInput,
   GraphStep,
@@ -27,6 +27,7 @@ export function InteractiveVisualizer(props: {
   definition: VisualizationDefinition;
   className?: string;
   initialStep?: number;
+  inDialog?: boolean;
 }) {
   return (
     <VisualizationPlayer key={props.definition.id + ":" + (props.initialStep ?? 1)} {...props} />
@@ -37,10 +38,12 @@ function VisualizationPlayer({
   definition,
   className = "",
   initialStep,
+  inDialog = false,
 }: {
   definition: VisualizationDefinition;
   className?: string;
   initialStep?: number;
+  inDialog?: boolean;
 }) {
   const [input, setInput] = useState<GraphInput | SortingInput | TraceInput>(
     definition.defaultInput,
@@ -262,16 +265,20 @@ function VisualizationPlayer({
         {detail ? (
           <>
             <div className="grid min-w-0 gap-3 @min-[48rem]:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-              <div className="min-w-0 space-y-3">
-                {stage}
+              <div className="min-w-0 @min-[48rem]:col-start-1">{stage}</div>
+              <div
+                className={`sticky ${inDialog ? "top-0" : "top-14"} z-20 min-w-0 @min-[48rem]:static @min-[48rem]:col-start-1`}
+              >
                 {controls}
               </div>
-              <TraceDetails
-                step={detail}
-                code={definition.theory.pseudocode}
-                index={player.index}
-                total={steps.length}
-              />
+              <div className="min-w-0 @min-[48rem]:col-start-2 @min-[48rem]:row-start-1 @min-[48rem]:row-span-2">
+                <TraceDetails
+                  step={detail}
+                  code={definition.theory.pseudocode}
+                  index={player.index}
+                  total={steps.length}
+                />
+              </div>
             </div>
             <nav
               aria-label="Walkthrough steps"
@@ -381,16 +388,6 @@ function VisualizationPlayer({
           </CollapsibleContent>
         </Collapsible>
       )}
-      <MobilePlaybackBar
-        index={player.index}
-        total={steps.length}
-        playing={player.playing}
-        atStart={player.atStart}
-        atEnd={player.atEnd}
-        onToggle={player.toggle}
-        onNext={player.next}
-        onPrev={player.prev}
-      />
     </div>
   );
 }
