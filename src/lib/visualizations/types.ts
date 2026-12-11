@@ -32,6 +32,7 @@ export interface SortingStep {
   comparing: [number, number] | null;
   swapped: boolean;
   sortedIndices: number[];
+  mergeOutput?: number[];
   metrics?: SortingStepMetrics;
   search?: { left: number; right: number; mid: number | null; target: number; found: boolean };
   pointers?: { left: number; right: number; target: number; sum: number | null; found: boolean };
