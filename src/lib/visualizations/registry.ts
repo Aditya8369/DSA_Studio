@@ -466,5 +466,8 @@ export function getRelatedPracticeProblems(
   getProblemById: (id: string) => Problem | undefined,
 ): Problem[] {
   if (!Object.hasOwn(RELATED_PRACTICE_PROBLEM_IDS, visualizationId)) return [];
-  return resolveRelatedPracticeProblems(RELATED_PRACTICE_PROBLEM_IDS[visualizationId], getProblemById);
+  return resolveRelatedPracticeProblems(
+    RELATED_PRACTICE_PROBLEM_IDS[visualizationId],
+    getProblemById,
+  );
 }
