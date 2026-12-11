@@ -355,6 +355,98 @@ test("Every visualization definition includes comprehensive theory and valid lea
   }
 });
 
+function finalMetrics(steps) {
+  const last = steps.at(-1).metrics;
+  assert.ok(last, "every sorting step must expose cumulative metrics");
+  return { comparisons: last.comparisons, writes: last.writes };
+}
+
+function assertMetricsGrowSensibly(steps) {
+  for (let i = 1; i < steps.length; i++) {
+    const previous = steps[i - 1].metrics;
+    const current = steps[i].metrics;
+    assert.ok(current.comparisons >= previous.comparisons);
+    assert.ok(current.writes >= previous.writes);
+    assert.ok(current.comparisons - previous.comparisons <= 1);
+    assert.equal(
+      current.writes - previous.writes,
+      steps[i].swapped ? 2 : 0,
+      "each swap must add exactly two array writes",
+    );
+  }
+  assert.deepEqual(steps[0].metrics, { comparisons: 0, writes: 0 });
+}
+
+test("Bubble sort counts comparisons and writes for known inputs", () => {
+  const walkthrough = generateBubbleSortSteps({ values: [5, 1, 4, 2, 8] });
+  assert.deepEqual(walkthrough.at(-1).array, [1, 2, 4, 5, 8]);
+  assert.deepEqual(finalMetrics(walkthrough), { comparisons: 9, writes: 8 });
+  assert.equal(walkthrough.filter((s) => s.comparing !== null).length, 9);
+  assertMetricsGrowSensibly(walkthrough);
+
+  const sorted = generateBubbleSortSteps({ values: [1, 2, 3] });
+  assert.deepEqual(finalMetrics(sorted), { comparisons: 2, writes: 0 });
+
+  const reversed = generateBubbleSortSteps({ values: [3, 2, 1] });
+  assert.deepEqual(finalMetrics(reversed), { comparisons: 3, writes: 6 });
+});
+
+test("Selection sort counts comparisons and writes for known inputs", () => {
+  const reversed = generateSelectionSortSteps({ values: [3, 2, 1] });
+  assert.deepEqual(reversed.at(-1).array, [1, 2, 3]);
+  assert.deepEqual(finalMetrics(reversed), { comparisons: 3, writes: 2 });
+  assertMetricsGrowSensibly(reversed);
+
+  const sorted = generateSelectionSortSteps({ values: [1, 2, 3] });
+  assert.deepEqual(finalMetrics(sorted), { comparisons: 3, writes: 0 });
+
+  const duplicate = generateSelectionSortSteps({ values: [2, 2, 1] });
+  assert.deepEqual(duplicate.at(-1).array, [1, 2, 2]);
+  assert.deepEqual(finalMetrics(duplicate), { comparisons: 3, writes: 2 });
+});
+
+test("Insertion sort counts comparisons and writes for known inputs", () => {
+  const reversed = generateInsertionSortSteps({ values: [3, 2, 1] });
+  assert.deepEqual(reversed.at(-1).array, [1, 2, 3]);
+  assert.deepEqual(finalMetrics(reversed), { comparisons: 3, writes: 6 });
+  assertMetricsGrowSensibly(reversed);
+
+  const sorted = generateInsertionSortSteps({ values: [1, 2, 3] });
+  assert.deepEqual(finalMetrics(sorted), { comparisons: 2, writes: 0 });
+
+  const duplicates = generateInsertionSortSteps({ values: [4, 2, 4, -1, 2] });
+  assert.deepEqual(duplicates.at(-1).array, [-1, 2, 2, 4, 4]);
+  assert.deepEqual(finalMetrics(duplicates), { comparisons: 8, writes: 12 });
+});
+
+test("Sorting counters stay at zero for empty and single-element arrays", () => {
+  for (const generateSteps of [
+    generateBubbleSortSteps,
+    generateSelectionSortSteps,
+    generateInsertionSortSteps,
+  ]) {
+    assert.deepEqual(finalMetrics(generateSteps({ values: [] })), { comparisons: 0, writes: 0 });
+    assert.deepEqual(finalMetrics(generateSteps({ values: [7] })), { comparisons: 0, writes: 0 });
+  }
+});
+
+test("Sorting counters match the number of comparison steps for every default input", () => {
+  for (const [generateSteps, isComparisonStep] of [
+    [generateBubbleSortSteps, (step) => step.comparing !== null],
+    [generateSelectionSortSteps, (step) => step.comparing !== null && !step.swapped],
+    [generateInsertionSortSteps, (step) => step.comparing !== null && !step.swapped],
+  ]) {
+    const steps = generateSteps(DEFAULT_SORTING_INPUT);
+    assert.ok(isSorted(steps.at(-1).array));
+    assert.equal(
+      finalMetrics(steps).comparisons,
+      steps.filter(isComparisonStep).length,
+      "comparisons must equal the number of recorded comparisons",
+    );
+    assertMetricsGrowSensibly(steps);
+  }
+});
+
 console.log(`\n📊 Results: ${passed} passed, ${failed} failed\n`);
 if (failed > 0) {
   process.exit(1);
