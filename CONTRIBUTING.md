@@ -225,6 +225,18 @@ Wait for the maintainers to review your Pull Request. Make any additional change
 
 Follow the [visualization lesson recipe](docs/visualization-lessons.md) to add a trace, register it under a topic, and verify the lesson.
 
+### Visualization Lab browser smoke test
+
+Install the project dependencies and Chromium, then start the app in guest mode:
+
+```bash
+npm ci
+npx playwright install chromium
+VITE_SUPABASE_URL= VITE_SUPABASE_PUBLISHABLE_KEY= npm run dev -- --port 3000 --strictPort
+```
+
+In a second terminal, run `npm run test:browser -- visualization-lab.spec.ts`. The shared Playwright configuration tests desktop and mobile guests against the app on port 3000. It checks topic filters, lesson playback, and invalid and valid custom input. Set `PLAYWRIGHT_BASE_URL` to run against another guest server. On Linux, use `npx playwright install --with-deps chromium` if Chromium's system dependencies are missing.
+
 ## Before Submitting
 
 - Review the [GNU AGPL v3.0 licence](LICENSE).
