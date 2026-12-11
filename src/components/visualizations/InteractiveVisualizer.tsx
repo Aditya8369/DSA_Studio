@@ -12,7 +12,7 @@ import { GraphVisualization } from "./GraphVisualization";
 import { SortingVisualization } from "./SortingVisualization";
 import { SpatialVisualization } from "./SpatialVisualization";
 import { TraceDetails, TraceStage } from "./TraceVisualization";
-import { VisualizationControls } from "./VisualizationControls";
+import { MobilePlaybackBar, VisualizationControls } from "./VisualizationControls";
 import type {
   GraphInput,
   GraphStep,
@@ -76,18 +76,18 @@ function VisualizationPlayer({
     trace ??
     (searchStep?.lesson && searchStep.search
       ? {
-          ...searchStep.lesson,
-          message: searchStep.message,
-          lanes: [],
-          facts: [
-            { label: "Target", value: searchStep.search.target },
-            { label: "Comparisons", value: searchStep.lesson.comparisons },
-            {
-              label: "Candidates",
-              value: Math.max(0, searchStep.search.right - searchStep.search.left + 1),
-            },
-          ],
-        }
+        ...searchStep.lesson,
+        message: searchStep.message,
+        lanes: [],
+        facts: [
+          { label: "Target", value: searchStep.search.target },
+          { label: "Comparisons", value: searchStep.lesson.comparisons },
+          {
+            label: "Candidates",
+            value: Math.max(0, searchStep.search.right - searchStep.search.left + 1),
+          },
+        ],
+      }
       : undefined);
   const titles = trace
     ? traceSteps.map(({ title }) => title)
@@ -381,6 +381,16 @@ function VisualizationPlayer({
           </CollapsibleContent>
         </Collapsible>
       )}
+      <MobilePlaybackBar
+        index={player.index}
+        total={steps.length}
+        playing={player.playing}
+        atStart={player.atStart}
+        atEnd={player.atEnd}
+        onToggle={player.toggle}
+        onNext={player.next}
+        onPrev={player.prev}
+      />
     </div>
   );
 }
