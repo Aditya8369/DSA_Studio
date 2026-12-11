@@ -229,3 +229,71 @@ export function generateInsertionSortSteps(input: SortingInput): SortingStep[] {
   }
   return steps;
 }
+
+export function generateMergeSortSteps(input: SortingInput): SortingStep[] {
+  const values = [...input.values];
+  const steps: SortingStep[] = [];
+  let comparisons = 0;
+  let writes = 0;
+
+  const record = (array: number[], message: string, comparing: [number, number] | null = null) => {
+    steps.push({
+      array: [...array],
+      comparing,
+      swapped: false,
+      sortedIndices: [],
+      metrics: { comparisons, writes },
+      message,
+    });
+  };
+
+  record(values, "Start merge sort. Split the array into smaller ranges.");
+
+  function sortRange(left: number, right: number): number[] {
+    if (left >= right) {
+      record(values, `Single-element range [${left}, ${right}] is already sorted.`);
+      return [values[left]];
+    }
+
+    const middle = Math.floor((left + right) / 2);
+    record(values, `Split range [${left}, ${right}] into [${left}, ${middle}] and [${middle + 1}, ${right}].`);
+
+    const leftValues = sortRange(left, middle);
+    const rightValues = sortRange(middle + 1, right);
+    const merged: number[] = [];
+    let i = 0;
+    let j = 0;
+
+    record(values, `Merge sorted ranges [${left}, ${middle}] and [${middle + 1}, ${right}].`);
+
+    while (i < leftValues.length && j < rightValues.length) {
+      comparisons++;
+      const leftIndex = left + i;
+      const rightIndex = middle + 1 + j;
+      if (leftValues[i] <= rightValues[j]) merged.push(leftValues[i++]);
+      else merged.push(rightValues[j++]);
+
+      const preview = [...values];
+      merged.forEach((value, index) => { preview[left + index] = value; });
+      record(
+        preview,
+        `Merge output for range [${left}, ${right}]: [${merged.join(", ")}].`,
+        [leftIndex, rightIndex],
+      );
+    }
+
+    while (i < leftValues.length) merged.push(leftValues[i++]);
+    while (j < rightValues.length) merged.push(rightValues[j++]);
+
+    for (let index = 0; index < merged.length; index++) {
+      values[left + index] = merged[index];
+      writes++;
+    }
+    record(values, `Write merged range [${left}, ${right}]: [${merged.join(", ")}].`);
+    return merged;
+  }
+
+  if (values.length > 0) sortRange(0, values.length - 1);
+  record(values, "Array sorted with merge sort.");
+  return steps;
+}
