@@ -155,13 +155,6 @@ export function createCloudRepository(options: CloudRepositoryOptions) {
     return true;
   }
 
-  async function loadConfirmedProgress(): Promise<boolean> {
-    const records = await transport.load(userId);
-    if (disposed) return false;
-    confirmed = recordsToMap(records);
-    return true;
-  }
-
   /** Process operations sequentially. Never acknowledge a failed request. */
   async function performSync(): Promise<boolean> {
     if (disposed) return false;
@@ -172,7 +165,9 @@ export function createCloudRepository(options: CloudRepositoryOptions) {
       const [operation] = readOperations();
       if (!operation) {
         if (needsRefresh) {
-          if (!(await loadConfirmedProgress())) return false;
+          const records = await transport.load(userId);
+          if (disposed) return false;
+          confirmed = recordsToMap(records);
           needsRefresh = false;
           // New edits may have arrived while loading.
           if (readOperations().length > 0) {
@@ -206,7 +201,9 @@ export function createCloudRepository(options: CloudRepositoryOptions) {
         if (disposed) return false;
         // A replayed reset may already have succeeded on an earlier request.
         // Read current server state instead of assuming it is empty.
-        if (!(await loadConfirmedProgress())) return false;
+        const records = await transport.load(userId);
+        if (disposed) return false;
+        confirmed = recordsToMap(records);
         needsRefresh = false;
       }
 
