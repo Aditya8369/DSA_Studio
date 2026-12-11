@@ -491,36 +491,3 @@ console.log(`\n📊 Results: ${passed} passed, ${failed} failed\n`);
 if (failed > 0) {
   process.exit(1);
 }
-
-test("Merge sort shows split and merge phases and handles duplicates and negative values", () => {
-  const input = { values: [4, -2, 4, 1, -2] };
-  const steps = generateMergeSortSteps(input);
-  assert.deepEqual(input.values, [4, -2, 4, 1, -2]);
-  assert.deepEqual(steps[0].array, input.values);
-  assert.deepEqual(steps.at(-1).array, [-2, -2, 1, 4, 4]);
-  assert.ok(steps.some((step) => step.message.startsWith("Split range")));
-  assert.ok(steps.some((step) => step.message.startsWith("Merge sorted ranges")));
-  assert.ok(steps.some((step) => step.message.startsWith("Write merged range")));
-
-  assert.deepEqual(generateMergeSortSteps({ values: [-3, -1, 0, 2] }).at(-1).array, [-3, -1, 0, 2]);
-  assert.deepEqual(generateMergeSortSteps({ values: [4, 3, 2, 1] }).at(-1).array, [1, 2, 3, 4]);
-});
-
-console.log(`\n📊 Results: ${passed} passed, ${failed} failed\n`);
-if (failed > 0) {
-  process.exit(1);
-}
-
-test("Merge sort shows split and merge phases and handles duplicates and negative values", () => {
-  const input = { values: [4, -2, 4, 1, -2] };
-  const steps = generateMergeSortSteps(input);
-  assert.deepEqual(input.values, [4, -2, 4, 1, -2]);
-  assert.deepEqual(steps[0].array, input.values);
-  assert.deepEqual(steps.at(-1).array, [-2, -2, 1, 4, 4]);
-  assert.ok(steps.some((step) => step.message.startsWith("Split range")));
-  assert.ok(steps.some((step) => step.message.startsWith("Merge sorted ranges")));
-  assert.ok(steps.some((step) => step.message.startsWith("Write merged range")));
-
-  assert.deepEqual(generateMergeSortSteps({ values: [-3, -1, 0, 2] }).at(-1).array, [-3, -1, 0, 2]);
-  assert.deepEqual(generateMergeSortSteps({ values: [4, 3, 2, 1] }).at(-1).array, [1, 2, 3, 4]);
-});
