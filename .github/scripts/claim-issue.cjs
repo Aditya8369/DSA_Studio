@@ -7,7 +7,7 @@ module.exports = async function claimIssue({ github, context, core }) {
     issue.pull_request ||
     issue.state !== "open" ||
     author?.type !== "User" ||
-    !/^\/?claim$/i.test(comment.body?.trim() ?? "")
+    !/\bclaim\b/i.test(comment.body ?? "")
   ) {
     return;
   }
