@@ -450,6 +450,15 @@ test("Sorting counters match the number of comparison steps for every default in
   }
 });
 
+test("Merge sort comparison snapshots preserve both source values", () => {
+  const steps = generateMergeSortSteps({ values: [2, 1] });
+  const comparison = steps.find((step) => step.comparing !== null);
+  assert.ok(comparison);
+  assert.deepEqual(comparison.array, [2, 1]);
+  assert.deepEqual(comparison.mergeOutput, [1]);
+  assert.deepEqual(steps.at(-1).array, [1, 2]);
+});
+
 test("Merge sort shows split and merge phases and handles duplicates and negative values", () => {
   const input = { values: [4, -2, 4, 1, -2] };
   const steps = generateMergeSortSteps(input);
