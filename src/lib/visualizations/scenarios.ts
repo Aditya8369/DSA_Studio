@@ -1,6 +1,6 @@
 import type { VisualizationDefinition } from "./types.ts";
 
-type Scenario = readonly [label: string, input: string];
+type Scenario = readonly [label: string, input: string, lookFor?: string];
 
 const scenarios: Readonly<Record<string, readonly Scenario[]>> = {
   bfs: [
@@ -17,6 +17,11 @@ const scenarios: Readonly<Record<string, readonly Scenario[]>> = {
   "binary-search": [
     ["Target found", "4 | -3, 0, 4, 8, 12"],
     ["Target missing", "5 | -3, 0, 4, 8, 12"],
+    [
+      "Duplicate values",
+      "4 | 1, 4, 4, 4, 4, 4, 9",
+      "Several 4s exist, but the search stops at the first midpoint match (index 3), not the first 4.",
+    ],
   ],
   "next-greater": [
     ["Descending", "8, 6, 4, 2"],

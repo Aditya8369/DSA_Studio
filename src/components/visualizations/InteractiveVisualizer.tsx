@@ -6,6 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useStepPlayer } from "@/hooks/use-step-player";
 import { DEFAULT_SCENE_CAMERA } from "@/lib/visualizations/camera";
 import { getVisualizationScenarios } from "@/lib/visualizations/scenarios";
+import { createStepLink } from "@/lib/visualizations/share-link";
 import { ARRAY_OPERATIONS_ID } from "@/lib/visualizations/array-operations";
 import { ArrayOperationControls } from "./ArrayOperationControls";
 import { GraphVisualization } from "./GraphVisualization";
@@ -28,9 +29,18 @@ export function InteractiveVisualizer(props: {
   className?: string;
   initialStep?: number;
   inDialog?: boolean;
+  sharedTrace?: string | null;
 }) {
   return (
-    <VisualizationPlayer key={props.definition.id + ":" + (props.initialStep ?? 1)} {...props} />
+    <VisualizationPlayer
+      key={JSON.stringify([
+        props.definition.id,
+        props.initialStep,
+        props.sharedTrace ?? undefined,
+        props.sharedTrace === null,
+      ])}
+      {...props}
+    />
   );
 }
 
@@ -39,17 +49,27 @@ function VisualizationPlayer({
   className = "",
   initialStep,
   inDialog = false,
+  sharedTrace,
 }: {
   definition: VisualizationDefinition;
   className?: string;
   initialStep?: number;
   inDialog?: boolean;
+  sharedTrace?: string | null;
 }) {
-  const [input, setInput] = useState<GraphInput | SortingInput | TraceInput>(
-    definition.defaultInput,
+  const [restoredTrace] = useState(() =>
+    typeof sharedTrace === "string" ? definition.parseInput(sharedTrace) : null,
   );
-  const [raw, setRaw] = useState(definition.defaultValueText);
-  const [appliedText, setAppliedText] = useState(definition.defaultValueText);
+  const invalidSharedLink = sharedTrace !== undefined && !restoredTrace?.ok;
+  const initialText =
+    restoredTrace?.ok && typeof sharedTrace === "string"
+      ? sharedTrace
+      : definition.defaultValueText;
+  const [input, setInput] = useState<GraphInput | SortingInput | TraceInput>(
+    restoredTrace?.ok ? restoredTrace.input : definition.defaultInput,
+  );
+  const [raw, setRaw] = useState(initialText);
+  const [appliedText, setAppliedText] = useState(initialText);
   const [error, setError] = useState<string | null>(null);
   const [speed, setSpeed] = useState(1);
   const [view, setView] = useState<"2D" | "3D">("2D");
@@ -59,6 +79,10 @@ function VisualizationPlayer({
   const inputId = useId();
   const hasArrayOperations = definition.id === ARRAY_OPERATIONS_ID;
   const scenarios = getVisualizationScenarios(definition);
+  const activeScenario = scenarios.find(
+    ([, text, lookFor]) => text === appliedText && Boolean(lookFor),
+  );
+  const scenarioNoteId = inputId + "-scenario-note";
 
   const steps = useMemo(() => {
     if (definition.kind === "graph") {
@@ -70,7 +94,7 @@ function VisualizationPlayer({
     return definition.generateSteps(input as SortingInput) as SortingStep[];
   }, [definition, input]);
 
-  const player = useStepPlayer(steps.length, speed, (initialStep ?? 1) - 1);
+  const player = useStepPlayer(steps.length, speed, invalidSharedLink ? 0 : (initialStep ?? 1) - 1);
   const step = steps[Math.min(player.index, steps.length - 1)];
   const trace = definition.kind === "trace" ? (step as TraceStep) : undefined;
   const traceSteps = definition.kind === "trace" ? (steps as TraceStep[]) : [];
@@ -125,13 +149,20 @@ function VisualizationPlayer({
   };
 
   async function copyStepLink() {
-    const url = new URL(window.location.href);
-    url.searchParams.set("step", String(player.index + 1));
+    const url = createStepLink(
+      window.location.href,
+      player.index + 1,
+      input === definition.defaultInput ? undefined : appliedText,
+    );
+    if (url === null) {
+      setLinkFeedback("This input is too long to share in a link. Try a shorter input.");
+      return;
+    }
     try {
-      await navigator.clipboard.writeText(url.href);
+      await navigator.clipboard.writeText(url);
       setLinkFeedback("Step " + (player.index + 1) + " link copied.");
     } catch {
-      setLinkFeedback("Copy this link: " + url.href);
+      setLinkFeedback("Copy this link: " + url);
     }
   }
 
@@ -203,46 +234,63 @@ function VisualizationPlayer({
         }
       }}
     >
+      {invalidSharedLink && (
+        <p role="alert" className="text-sm text-muted-foreground">
+          This shared input is invalid. The default example has been loaded.
+        </p>
+      )}
       {hasArrayOperations && (
         <ArrayOperationControls
           defaultText={definition.defaultValueText}
+          initialTrace={restoredTrace?.ok ? initialText : undefined}
           atEnd={player.atEnd}
           hasRun={input !== definition.defaultInput}
-          onRun={(input) => {
+          onRun={(input, text) => {
             player.reset();
             setInput(input);
+            setAppliedText(text);
           }}
           onRestore={restoreDefault}
         />
       )}
       {scenarios.length > 0 && (
-        <div
-          role="group"
-          aria-label="Input scenarios"
-          className="flex flex-wrap items-center gap-1.5"
-        >
-          <span className="mr-1 text-xs font-semibold text-muted-foreground">Try a case</span>
-          <Button
-            type="button"
-            size="sm"
-            variant={appliedText === definition.defaultValueText ? "secondary" : "outline"}
-            aria-pressed={appliedText === definition.defaultValueText}
-            onClick={restoreDefault}
+        <div className="space-y-1.5">
+          <div
+            role="group"
+            aria-label="Input scenarios"
+            className="flex flex-wrap items-center gap-1.5"
           >
-            Default
-          </Button>
-          {scenarios.map(([label, text]) => (
+            <span className="mr-1 text-xs font-semibold text-muted-foreground">Try a case</span>
             <Button
-              key={label}
               type="button"
               size="sm"
-              variant={appliedText === text ? "secondary" : "outline"}
-              aria-pressed={appliedText === text}
-              onClick={() => applyInput(text)}
+              variant={appliedText === definition.defaultValueText ? "secondary" : "outline"}
+              aria-pressed={appliedText === definition.defaultValueText}
+              onClick={restoreDefault}
             >
-              {label}
+              Default
             </Button>
-          ))}
+            {scenarios.map(([label, text, lookFor]) => (
+              <Button
+                key={label}
+                type="button"
+                size="sm"
+                variant={appliedText === text ? "secondary" : "outline"}
+                aria-pressed={appliedText === text}
+                aria-describedby={appliedText === text && lookFor ? scenarioNoteId : undefined}
+                title={lookFor || undefined}
+                onClick={() => applyInput(text)}
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
+          {activeScenario?.[2] && (
+            <p id={scenarioNoteId} className="text-xs text-muted-foreground">
+              <span className="font-semibold text-foreground">Look for: </span>
+              {activeScenario[2]}
+            </p>
+          )}
         </div>
       )}
       {!trace && (
@@ -314,10 +362,11 @@ function VisualizationPlayer({
         )}
       </div>
 
-      {initialStep !== undefined && input === definition.defaultInput && (
+      {initialStep !== undefined && (
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="outline" size="sm" onClick={copyStepLink}>
-            <Link2 aria-hidden="true" /> Copy step link
+            <Link2 aria-hidden="true" />
+            {input === definition.defaultInput ? "Copy step link" : "Copy custom step link"}
           </Button>
           <span role="status" className="break-all text-xs text-muted-foreground">
             {linkFeedback}
