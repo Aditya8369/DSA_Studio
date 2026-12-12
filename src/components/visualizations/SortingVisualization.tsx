@@ -65,15 +65,6 @@ export function SortingVisualization({
           <p className="font-mono tabular-nums">[{step.mergeOutput.join(", ")}]</p>
         </div>
       )}
-      {step.mergeOutput && (
-        <div
-          className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm"
-          aria-label="Temporary merge output"
-        >
-          <p className="mb-1 text-xs font-semibold text-muted-foreground">Temporary merge output</p>
-          <p className="font-mono tabular-nums">[{step.mergeOutput.join(", ")}]</p>
-        </div>
-      )}
       {step.metrics && (
         <dl
           aria-label="Algorithm work counters"
