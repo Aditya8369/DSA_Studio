@@ -3,6 +3,15 @@ import { Download, Paperclip, Trash2, X } from "lucide-react";
 import { Blackboard } from "./Blackboard";
 import { Button } from "@/components/ui/button";
 import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -60,6 +69,7 @@ export function PersonalNoteEditor({
   const [error, setError] = useState("");
   const [confirm, setConfirm] = useState<"discard" | "delete" | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const confirmationTrigger = useRef<HTMLElement | null>(null);
   const dirty =
     draft.title !== initial.title ||
     draft.text !== initial.text ||
@@ -76,9 +86,16 @@ export function PersonalNoteEditor({
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
+  function showConfirmation(action: "discard" | "delete") {
+    confirmationTrigger.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setError("");
+    setConfirm(action);
+  }
+
   function close() {
-    if (busy || drawing) return;
-    if (dirty) setConfirm("discard");
+    if (busy || drawing || confirm) return;
+    if (dirty) showConfirmation("discard");
     else onClose();
   }
 
@@ -106,7 +123,9 @@ export function PersonalNoteEditor({
     setError("");
     setBusy(true);
     try {
-      onSave(await savePersonalNote(owner, draft, revision));
+      const saved = await savePersonalNote(owner, draft, revision);
+      confirmationTrigger.current = null;
+      onSave(saved);
     } catch (cause) {
       setError(
         cause instanceof NoteConflictError
@@ -124,6 +143,7 @@ export function PersonalNoteEditor({
     setError("");
     try {
       await deletePersonalNote(owner, draft.id, revision);
+      confirmationTrigger.current = null;
       onDelete(draft.id);
     } catch (cause) {
       setError(
@@ -131,7 +151,6 @@ export function PersonalNoteEditor({
           ? cause.message
           : "Couldn't delete this item. Try again.",
       );
-      setConfirm(null);
     } finally {
       setBusy(false);
     }
@@ -258,72 +277,101 @@ export function PersonalNoteEditor({
           </TabsContent>
         </Tabs>
 
-        {error && (
+        {error && !confirm && (
           <p role="alert" className="text-sm text-destructive">
             {error}
           </p>
         )}
 
-        {confirm ? (
-          <div className="space-y-2 rounded-lg border border-border bg-surface-muted p-3">
-            <p role="alert" className="text-sm">
-              {confirm === "discard"
-                ? "Discard your unsaved changes?"
-                : "Delete this " + noun + " and its attachments?"}
-            </p>
-            <div className="flex flex-wrap justify-end gap-2">
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={busy}
-                onClick={() => setConfirm(null)}
-              >
-                Keep editing
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="destructive"
-                disabled={busy}
-                onClick={confirm === "discard" ? onClose : remove}
-              >
-                {confirm === "discard" ? "Discard changes" : "Delete " + noun}
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <DialogFooter className="gap-2 sm:items-center">
-            {revision !== null && (
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                className="sm:mr-auto"
-                disabled={busy || drawing}
-                onClick={() => setConfirm("delete")}
-              >
-                <Trash2 aria-hidden="true" /> Delete
-              </Button>
-            )}
+        <DialogFooter className="gap-2 sm:items-center">
+          {revision !== null && (
             <Button
               type="button"
               size="sm"
-              variant="outline"
+              variant="ghost"
+              className="sm:mr-auto"
               disabled={busy || drawing}
-              onClick={close}
+              onClick={() => showConfirmation("delete")}
             >
-              Cancel
+              <Trash2 aria-hidden="true" /> Delete
             </Button>
-            <Button
-              type="button"
-              disabled={!hasContent || !dirty || busy || drawing}
-              onClick={save}
-            >
-              {busy ? "Saving…" : "Save " + noun}
-            </Button>
-          </DialogFooter>
-        )}
+          )}
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={busy || drawing}
+            onClick={close}
+          >
+            Cancel
+          </Button>
+          <Button type="button" disabled={!hasContent || !dirty || busy || drawing} onClick={save}>
+            {busy ? "Saving\u2026" : "Save " + noun}
+          </Button>
+        </DialogFooter>
+
+        <AlertDialog
+          open={confirm !== null}
+          onOpenChange={(open) => {
+            if (!open && !busy) {
+              setConfirm(null);
+              setError("");
+            }
+          }}
+        >
+          <AlertDialogContent
+            className="max-w-md"
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              confirmationTrigger.current?.focus();
+            }}
+          >
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                {confirm === "delete"
+                  ? "Delete this " + noun + "?"
+                  : "Save changes before closing?"}
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                {confirm === "delete"
+                  ? "This removes the saved " + noun + " and its attachments from this browser."
+                  : "You can save your changes for later or discard them and close the editor."}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            {error && (
+              <p role="alert" className="text-sm text-destructive">
+                {error}
+              </p>
+            )}
+            <AlertDialogFooter className="gap-2 sm:space-x-0">
+              <AlertDialogCancel className="mt-0" disabled={busy}>
+                Keep editing
+              </AlertDialogCancel>
+              {confirm === "delete" ? (
+                <Button type="button" variant="destructive" disabled={busy} onClick={remove}>
+                  {busy ? "Deleting\u2026" : "Delete " + noun}
+                </Button>
+              ) : (
+                <>
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    disabled={busy}
+                    onClick={() => {
+                      confirmationTrigger.current = null;
+                      onClose();
+                    }}
+                  >
+                    Discard changes
+                  </Button>
+                  <Button type="button" disabled={!hasContent || busy} onClick={save}>
+                    {busy ? "Saving\u2026" : "Save and close"}
+                  </Button>
+                </>
+              )}
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </DialogContent>
     </Dialog>
   );

@@ -1,4 +1,4 @@
-﻿import { readFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 
 async function openNotes(page: Page) {
@@ -93,9 +93,24 @@ test("saves and reopens a themed blackboard with undoable strokes", async ({ pag
 
   await dialog.getByRole("button", { name: "Clear board" }).click();
   await expect.poll(painted).toBe(false);
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  const confirmation = page.getByRole("alertdialog", { name: "Save changes before closing?" });
+  await expect(confirmation).toBeVisible();
+  await expect(confirmation.getByRole("button", { name: "Keep editing" })).toBeFocused();
+  await confirmation.getByRole("button", { name: "Keep editing" }).click();
+  await expect(confirmation).toHaveCount(0);
+  await expect.poll(painted).toBe(false);
+
   await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
-  await expect(dialog.getByText("Discard your unsaved changes?")).toBeVisible();
-  await dialog.getByRole("button", { name: "Discard changes" }).click();
+  await confirmation.getByRole("button", { name: "Discard changes" }).click();
   await page.getByRole("button", { name: /Binary tree sketch/ }).click();
   await expect.poll(painted).toBe(true);
+
+  await dialog.getByRole("button", { name: "Clear board" }).click();
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await confirmation.getByRole("button", { name: "Save and close" }).click();
+  await expect(page.getByRole("status")).toHaveText("Board saved.");
+  await openNotes(page);
+  await page.getByRole("button", { name: /Binary tree sketch/ }).click();
+  await expect.poll(painted).toBe(false);
 });
