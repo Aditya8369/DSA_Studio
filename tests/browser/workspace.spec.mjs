@@ -104,7 +104,8 @@ test("Cedar Vale uses a warm surface alongside its green accent", async ({ page 
     has: page.getByText("DSA Progress", { exact: true }),
   });
   await expect(progress).toHaveCSS("background-color", "oklch(0.3 0.04 65 / 0.96)");
-  await expect(page.locator("html")).toHaveCSS("--primary", "oklch(0.7 0.15 155)");
+  const study = page.getByRole("main").getByRole("link", { name: "Study sessions", exact: true });
+  await expect(study).toHaveCSS("background-color", "oklch(0.7 0.15 155)");
 });
 
 test("wallpaper selections update the palette and live 3D scene", async ({ page }) => {
