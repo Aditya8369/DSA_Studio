@@ -152,3 +152,44 @@ test("shares the normalized values of a valid array operation", async ({ page })
   await expect(player.getByRole("slider", { name: "Step timeline" })).toHaveValue("1");
   await expect(player.getByRole("spinbutton", { name: "Value", exact: true })).toHaveValue("5");
 });
+
+test("explores a spatial matrix without losing the current lesson step", async ({ page }) => {
+  await page.goto("/visualizations/spiral-matrix");
+  await expect(
+    page.getByRole("button", { name: /Switch to (day|night) mode/ }).locator("svg"),
+  ).toBeVisible();
+
+  const player = page.getByRole("region", { name: /player$/ });
+  const step = player.getByRole("slider", { name: "Step timeline" });
+  await player.getByRole("button", { name: "3D" }).click();
+  const scene = player.getByRole("img", { name: /^3D view\. Matrix/ });
+  await expect(scene).toBeVisible();
+  const frame = () =>
+    scene.evaluate((canvas) => {
+      const ctx = (canvas as HTMLCanvasElement).getContext("2d")!;
+      const { width, height } = canvas as HTMLCanvasElement;
+      return ctx
+        .getImageData(0, 0, width, height)
+        .data.some((channel, i) => i % 4 === 3 && channel > 0);
+    });
+  await expect.poll(frame).toBe(true);
+
+  await player.getByText("Camera controls", { exact: true }).click();
+  const before = await scene.evaluate((canvas) => (canvas as HTMLCanvasElement).toDataURL());
+  await player.getByRole("slider", { name: "Rotate" }).press("ArrowRight");
+  await expect
+    .poll(() => scene.evaluate((canvas) => (canvas as HTMLCanvasElement).toDataURL()))
+    .not.toBe(before);
+  await player.getByText("Camera controls", { exact: true }).click();
+
+  await player.getByRole("button", { name: "Next step", exact: true }).click();
+  await expect(step).toHaveValue("1");
+  await player.getByLabel("Display").selectOption("Traversal");
+  await expect(player.getByRole("img", { name: /^3D view\. Traversal/ })).toBeVisible();
+  await player.getByText("Scene values", { exact: true }).click();
+  await expect(player.getByRole("list", { name: "Traversal" })).toContainText("1");
+
+  await player.getByRole("button", { name: "2D" }).click();
+  await expect(step).toHaveValue("1");
+  await expect(player.getByRole("region", { name: "Row 0" })).toBeVisible();
+});

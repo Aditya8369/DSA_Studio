@@ -109,6 +109,7 @@ export interface TraceCell {
 export interface TraceLane {
   label: string;
   cells: TraceCell[];
+  spatial?: "matrix-row" | "chain" | "heap" | "stack";
 }
 
 export interface TraceStep {

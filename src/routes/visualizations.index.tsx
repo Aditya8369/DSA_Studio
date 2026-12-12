@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Boxes, Brackets, Search } from "lucide-react";
+import { ArrowRight, Box, Brackets, Search } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { EmptyState } from "@/components/EmptyState";
 import { Button } from "@/components/ui/button";
@@ -49,14 +49,15 @@ function VisualizationsPage() {
   return (
     <AppShell title="Visualization Lab">
       <div className="mx-auto w-full max-w-7xl space-y-3 pb-8">
-        <header className="visualization-stage grid items-center gap-5 overflow-hidden rounded-2xl border border-border/70 p-4 sm:p-6 lg:grid-cols-[1fr_auto]">
+        <header className="visualization-stage grid items-center gap-5 overflow-hidden rounded-2xl border border-border/70 p-5 sm:p-7 md:grid-cols-[minmax(0,1fr)_minmax(0,18rem)]">
           <div>
             <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Visualization Lab</h2>
             <p className="mt-2 max-w-lg text-sm leading-relaxed text-muted-foreground sm:text-base">
-              Change the input, step through the algorithm, and watch its state update.
+              Explore algorithms step by step. Try your own input and inspect the same state in 2D
+              or 3D.
             </p>
             <p className="mt-3 flex items-center gap-2 text-xs font-medium text-muted-foreground">
-              <Boxes aria-hidden="true" className="size-4 text-primary" />
+              <Box aria-hidden="true" className="size-4 text-primary" />
               {VISUALIZATIONS.length} lessons across {topicLessons.length} topics
             </p>
           </div>
@@ -159,7 +160,7 @@ function VisualizationsPage() {
                 <Link
                   to="/visualizations/$id"
                   params={{ id: item.id }}
-                  className="group grid h-full min-h-24 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-xl border border-border/70 bg-card px-3.5 py-3 outline-offset-2 transition-colors hover:border-primary/60 focus-visible:outline-2 focus-visible:outline-ring"
+                  className="group grid h-full min-h-24 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-xl border border-border/70 bg-card px-4 py-3.5 outline-offset-2 transition-colors hover:border-primary/60 hover:bg-surface-muted/55 focus-visible:outline-2 focus-visible:outline-ring"
                 >
                   <div className="min-w-0">
                     <p className="text-xs font-medium text-primary">{topic.name}</p>
