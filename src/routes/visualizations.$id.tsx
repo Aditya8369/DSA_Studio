@@ -81,8 +81,8 @@ function VisualizationLearningPage() {
 
   return (
     <AppShell title={`${visualization.name} — Learning Guide`}>
-      <div className="mx-auto w-full max-w-6xl space-y-7 pb-12">
-        <div className="flex flex-col gap-4 rounded-xl border border-border/70 bg-card p-4 sm:p-6 shadow-sm backdrop-blur-md">
+      <div className="mx-auto w-full max-w-7xl space-y-6 pb-12">
+        <header className="flex flex-col gap-3 rounded-xl border border-border/70 bg-card p-4 shadow-xs sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Link
               to="/topics/$slug"
@@ -111,10 +111,17 @@ function VisualizationLearningPage() {
               {visualization.description}
             </p>
           </div>
-        </div>
+        </header>
 
         {/* Interactive visualization */}
         <section aria-label="Interactive visualization" className="space-y-3">
+          <div className="rounded-xl border border-border/70 bg-card p-3 sm:p-4 shadow-sm">
+            <InteractiveVisualizer
+              definition={visualization}
+              initialStep={step ?? 1}
+              sharedTrace={readSharedTrace(trace)}
+            />
+          </div>
           {topicLessons.length > 1 && (
             <nav
               aria-label={`${topic?.name ?? "Topic"} visualizations`}
@@ -139,13 +146,6 @@ function VisualizationLearningPage() {
               ))}
             </nav>
           )}
-          <div className="rounded-xl border border-border/70 bg-card p-3 sm:p-4 shadow-sm">
-            <InteractiveVisualizer
-              definition={visualization}
-              initialStep={step ?? 1}
-              sharedTrace={readSharedTrace(trace)}
-            />
-          </div>
           <Button asChild variant="outline">
             <Link to="/problems" search={{ topic: visualization.topicSlug }}>
               Practice this topic

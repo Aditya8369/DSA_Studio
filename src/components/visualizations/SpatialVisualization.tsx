@@ -1,7 +1,9 @@
-﻿import {
+import {
   useEffect,
   useId,
+  useMemo,
   useRef,
+  useState,
   type Dispatch,
   type PointerEvent,
   type SetStateAction,
@@ -16,11 +18,22 @@ import { graphNodes } from "@/lib/visualizations/graph";
 import { treeLevel } from "@/lib/visualizations/tree";
 import { useTheme } from "@/lib/theme";
 import { arrayLegend, arrayMark } from "@/lib/visualizations/array-mark";
-import type { GraphInput, GraphStep, SortingStep } from "@/lib/visualizations/types";
+import { ChevronDown, RotateCcw } from "lucide-react";
+import type { GraphInput, GraphStep, SortingStep, TraceStep } from "@/lib/visualizations/types";
+import {
+  drawBoxes,
+  drawLabel,
+  shade,
+  type Point,
+  type Projection,
+  type SceneColor,
+} from "./spatial-geometry";
+import { drawTraceModel, traceColors, traceModels } from "./spatial-trace";
 
 type Scene =
-  { kind: "graph"; input: GraphInput; step: GraphStep } | { kind: "array"; step: SortingStep };
-type Point = [x: number, y: number, z: number];
+  | { kind: "graph"; input: GraphInput; step: GraphStep }
+  | { kind: "array"; step: SortingStep }
+  | { kind: "trace"; step: TraceStep; scale: number };
 
 const arrayColors = {
   ordinary: "--muted-foreground",
@@ -38,28 +51,25 @@ const graphColors = {
   Unvisited: "--muted-foreground",
 } as const;
 
-type SceneColor = (variable: string) => string;
-
-function shade(color: string, percent: number, background: string) {
-  return `color-mix(in srgb, ${color} ${percent}%, ${background})`;
-}
-
 const WIDTH = 680;
-const HEIGHT = 270;
+const HEIGHT = 320;
+
 function getProjection({ yaw, pitch, zoom }: SceneCamera) {
   const turn = (yaw * Math.PI) / 180;
   const tilt = (pitch * Math.PI) / 180;
+  const cosTurn = Math.cos(turn),
+    sinTurn = Math.sin(turn);
+  const cosTilt = Math.cos(tilt),
+    sinTilt = Math.sin(tilt);
   return ([x, y, z]: Point) => {
-    const horizontal = x * Math.cos(turn) - z * Math.sin(turn);
-    const rotatedDepth = x * Math.sin(turn) + z * Math.cos(turn);
-    const vertical = y * Math.cos(tilt) - rotatedDepth * Math.sin(tilt);
-    const depth = y * Math.sin(tilt) + rotatedDepth * Math.cos(tilt);
+    const horizontal = x * cosTurn - z * sinTurn;
+    const rotatedDepth = x * sinTurn + z * cosTurn;
+    const vertical = y * cosTilt - rotatedDepth * sinTilt;
+    const depth = y * sinTilt + rotatedDepth * cosTilt;
     const factor = (950 / (950 - depth)) * (zoom / 100);
     return { x: WIDTH / 2 + horizontal * factor, y: HEIGHT / 2 - vertical * factor, depth, factor };
   };
 }
-
-type Projection = ReturnType<typeof getProjection>;
 
 export function SpatialVisualization({
   scene,
@@ -74,6 +84,16 @@ export function SpatialVisualization({
   const { mode, preset, isArtworkEnabled } = useTheme();
   const capture = useRef<{ id: number; x: number; y: number } | null>(null);
   const instructionsId = useId();
+  const renderedCamera = useRef(camera);
+  const renderedBars = useRef<number[]>([]);
+  const [modelLabel, setModelLabel] = useState("");
+  const trace = scene.kind === "trace" ? scene.step : undefined;
+  const traceScale = scene.kind === "trace" ? scene.scale : 1;
+  const models = useMemo(() => (trace ? traceModels(trace, traceScale) : []), [trace, traceScale]);
+  const model =
+    models.find(({ label }) => label === modelLabel) ??
+    models.find((entry) => entry.kind === "chart" || entry.cells.length > 0) ??
+    models[0];
 
   function startDrag(event: PointerEvent<HTMLCanvasElement>) {
     if (!event.isPrimary || event.button !== 0) return;
@@ -96,114 +116,269 @@ export function SpatialVisualization({
   const legend =
     scene.kind === "graph"
       ? Object.entries(graphColors)
-      : arrayLegend(scene.step).map(([mark, label]) => [label, arrayColors[mark]]);
+      : scene.kind === "array"
+        ? arrayLegend(scene.step).map(([mark, label]) => [label, arrayColors[mark]])
+        : model?.kind === "chart"
+          ? []
+          : [
+              ["Active", traceColors.active],
+              ["Completed", traceColors.complete],
+              ["Skipped", traceColors.muted],
+            ];
 
   useEffect(() => {
     const canvas = ref.current;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
-    const resolution = Math.min(2, window.devicePixelRatio || 1);
-    const width = Math.round(WIDTH * resolution);
-    const height = Math.round(HEIGHT * resolution);
-    if (canvas.width !== width) canvas.width = width;
-    if (canvas.height !== height) canvas.height = height;
-    ctx.setTransform(width / WIDTH, 0, 0, height / HEIGHT, 0, 0);
-    const project = getProjection(camera);
+
     const styles = getComputedStyle(canvas);
-    const color: SceneColor = (variable) => styles.getPropertyValue(variable).trim() || "#64748b";
-    ctx.clearRect(0, 0, WIDTH, HEIGHT);
-    drawGrid(
-      ctx,
-      project,
-      scene.kind === "array" && !scene.step.array.some((value) => value < 0) ? -62 : -120,
-      color("--border"),
-    );
-    if (scene.kind === "array") drawArray(ctx, project, scene.step, color);
-    else drawGraph(ctx, project, scene.input, scene.step, color);
-  }, [scene, camera, mode, preset, isArtworkEnabled]);
+    const palette = new Map<string, string>();
+    const color: SceneColor = (variable) => {
+      const cached = palette.get(variable);
+      if (cached) return cached;
+      const value = styles.getPropertyValue(variable).trim() || "#64748b";
+      palette.set(variable, value);
+      return value;
+    };
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let frame = 0;
+    let lastTime = 0;
+    const values = scene.kind === "array" ? scene.step.array : [];
+    const previousBars = renderedBars.current;
+    const tweenBars =
+      values.length === previousBars.length &&
+      values.some((value, index) => value !== previousBars[index]);
+    const startedAt = performance.now();
+
+    function draw(now: number) {
+      if (!canvas || !ctx) return;
+      const resolution = Math.min(2, window.devicePixelRatio || 1);
+      const width = Math.max(1, Math.round(canvas.clientWidth * resolution));
+      const height = Math.max(1, Math.round(canvas.clientHeight * resolution));
+      if (canvas.width !== width) canvas.width = width;
+      if (canvas.height !== height) canvas.height = height;
+      const scale = Math.min(width / WIDTH, height / HEIGHT);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+      ctx.setTransform(
+        scale,
+        0,
+        0,
+        scale,
+        (width - WIDTH * scale) / 2,
+        (height - HEIGHT * scale) / 2,
+      );
+
+      const previous = renderedCamera.current;
+      const yawDelta = ((camera.yaw - previous.yaw + 540) % 360) - 180;
+      const pitchDelta = camera.pitch - previous.pitch;
+      const zoomDelta = camera.zoom - previous.zoom;
+      const moving =
+        !reducedMotion.matches &&
+        Math.max(Math.abs(yawDelta), Math.abs(pitchDelta), Math.abs(zoomDelta)) > 0.15;
+      const elapsed = lastTime ? Math.min(48, now - lastTime) : 16;
+      lastTime = now;
+      const amount = 1 - Math.exp(-elapsed / 44);
+      const view = moving
+        ? {
+            yaw: orbitCamera(previous, yawDelta * amount, 0).yaw,
+            pitch: previous.pitch + pitchDelta * amount,
+            zoom: previous.zoom + zoomDelta * amount,
+          }
+        : camera;
+      renderedCamera.current = view;
+      const project = getProjection(view);
+      const floor =
+        scene.kind === "array" && !scene.step.array.some((value) => value < 0)
+          ? -62
+          : model?.kind === "matrix"
+            ? -32
+            : -110;
+      drawGrid(ctx, project, floor, shade(color("--primary"), 18, color("--border")));
+      const progress =
+        reducedMotion.matches || !tweenBars ? 1 : Math.max(0, Math.min(1, (now - startedAt) / 170));
+      if (scene.kind === "array") {
+        const eased = 1 - (1 - progress) ** 3;
+        renderedBars.current =
+          progress === 1
+            ? values
+            : values.map(
+                (value, index) => previousBars[index] + (value - previousBars[index]) * eased,
+              );
+        drawArray(ctx, project, scene.step, renderedBars.current, color);
+      }
+      if (scene.kind === "graph") drawGraph(ctx, project, scene.input, scene.step, color);
+      if (model) drawTraceModel(ctx, project, model, color);
+      if (moving || progress < 1) frame = requestAnimationFrame(draw);
+    }
+
+    function schedule() {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(draw);
+    }
+
+    const observer = new ResizeObserver(schedule);
+    observer.observe(canvas);
+    reducedMotion.addEventListener("change", schedule);
+    schedule();
+    return () => {
+      observer.disconnect();
+      reducedMotion.removeEventListener("change", schedule);
+      cancelAnimationFrame(frame);
+    };
+  }, [scene, model, camera, mode, preset, isArtworkEnabled]);
 
   return (
-    <div className="rounded-lg border border-border bg-surface-muted p-2.5 text-foreground sm:p-3">
-      <canvas
-        ref={ref}
-        width={WIDTH}
-        height={HEIGHT}
-        className="mx-auto block h-auto min-h-36 w-full max-w-[680px] cursor-grab touch-pan-y object-contain active:cursor-grabbing"
-        aria-describedby={instructionsId}
-        onPointerDown={startDrag}
-        onPointerMove={moveDrag}
-        onPointerUp={releaseDrag}
-        onPointerCancel={releaseDrag}
-        onLostPointerCapture={releaseDrag}
-        role="img"
-        aria-label={`3D view. ${scene.step.message}`}
-      >
-        {scene.step.message}
-      </canvas>
-      <p id={instructionsId} className="mb-2 text-center text-xs text-muted-foreground">
-        Drag to orbit, or adjust the view with the controls.
-      </p>
-      <ul
-        className="mb-2 flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs text-foreground"
-        aria-label="3D visual legend"
-      >
-        {legend.map(([label, color]) => (
-          <li key={label} className="flex items-center gap-1.5">
-            <span
-              aria-hidden="true"
-              className="size-2.5 rounded-full border border-border"
-              style={{ backgroundColor: `var(${color})` }}
-            />
-            {label}
-          </li>
-        ))}
-      </ul>
-      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-border pt-2.5">
-        <label className="flex items-center gap-2 text-xs">
-          Rotate{" "}
-          <input
-            type="range"
-            min={ORBIT_LIMITS.minYaw}
-            max={ORBIT_LIMITS.maxYaw}
-            value={Math.round(camera.yaw)}
-            aria-valuetext={String(Math.round(camera.yaw)) + " degrees"}
-            onChange={(e) => setCamera({ ...camera, yaw: e.target.valueAsNumber })}
-            className="w-20 accent-primary"
-          />
-        </label>
-        <label className="flex items-center gap-2 text-xs">
-          Tilt{" "}
-          <input
-            type="range"
-            min={ORBIT_LIMITS.minPitch}
-            max={ORBIT_LIMITS.maxPitch}
-            value={Math.round(camera.pitch)}
-            aria-valuetext={String(Math.round(camera.pitch)) + " degrees"}
-            onChange={(e) => setCamera({ ...camera, pitch: e.target.valueAsNumber })}
-            className="w-20 accent-primary"
-          />
-        </label>
-        <label className="flex items-center gap-2 text-xs">
-          Zoom
-          <input
-            type="range"
-            min={ORBIT_LIMITS.minZoom}
-            max={ORBIT_LIMITS.maxZoom}
-            step={5}
-            value={camera.zoom}
-            aria-valuetext={String(camera.zoom) + "%"}
-            className="w-20 accent-primary"
-            onChange={(e) => setCamera({ ...camera, zoom: e.target.valueAsNumber })}
-          />
-        </label>
-        <button
-          type="button"
-          className="rounded px-2 py-1 text-xs text-primary hover:bg-accent focus-visible:outline-2"
-          onClick={() => setCamera(DEFAULT_SCENE_CAMERA)}
+    <div className="min-w-0 overflow-hidden rounded-xl border border-border/70 bg-card">
+      <div className="visualization-stage grid gap-2 px-2 pb-2 pt-3 text-foreground sm:px-4">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 px-2">
+          {models.length > 1 ? (
+            <label className="flex min-w-0 items-center gap-2 text-xs font-medium text-muted-foreground">
+              Display
+              <select
+                value={model?.label}
+                onChange={(event) => setModelLabel(event.currentTarget.value)}
+                className="min-h-8 min-w-0 max-w-full rounded-md border border-border bg-card px-2 text-xs text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                {models.map(({ label }) => (
+                  <option key={label}>{label}</option>
+                ))}
+              </select>
+            </label>
+          ) : model ? (
+            <span className="text-xs font-medium text-foreground">{model.label}</span>
+          ) : null}
+          <p id={instructionsId} className="ml-auto text-xs text-muted-foreground">
+            Drag to orbit
+          </p>
+        </div>
+        <canvas
+          ref={ref}
+          width={WIDTH}
+          height={HEIGHT}
+          className="mx-auto block aspect-[17/8] min-h-40 w-full max-w-[740px] cursor-grab touch-pan-y active:cursor-grabbing"
+          aria-describedby={instructionsId}
+          onPointerDown={startDrag}
+          onPointerMove={moveDrag}
+          onPointerUp={releaseDrag}
+          onPointerCancel={releaseDrag}
+          onLostPointerCapture={releaseDrag}
+          role="img"
+          aria-label={["3D view", model?.label, scene.step.message].filter(Boolean).join(". ")}
         >
-          Reset view
-        </button>
+          {scene.step.message}
+        </canvas>
+        {model && model.kind !== "chart" && model.cells.length === 0 && (
+          <p className="pb-2 text-center text-xs text-muted-foreground">Empty</p>
+        )}
+        {legend.length > 0 && (
+          <ul
+            className="flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs text-muted-foreground"
+            aria-label="3D visual legend"
+          >
+            {legend.map(([label, color]) => (
+              <li key={label} className="flex items-center gap-1.5">
+                <span
+                  aria-hidden="true"
+                  className="size-2.5 rounded-full border border-border"
+                  style={{ backgroundColor: "var(" + color + ")" }}
+                />
+                {label}
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
+      <details className="group border-t border-border/70 px-3 text-muted-foreground">
+        <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-ring">
+          <ChevronDown
+            aria-hidden="true"
+            className="size-4 group-open:rotate-180 motion-safe:transition-transform"
+          />
+          Camera controls
+        </summary>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3 pb-3">
+          <label className="flex items-center gap-2 text-xs">
+            Rotate{" "}
+            <input
+              type="range"
+              min={ORBIT_LIMITS.minYaw}
+              max={ORBIT_LIMITS.maxYaw}
+              value={Math.round(camera.yaw)}
+              aria-valuetext={String(Math.round(camera.yaw)) + " degrees"}
+              onChange={(e) => setCamera({ ...camera, yaw: e.target.valueAsNumber })}
+              className="w-20 accent-primary"
+            />
+          </label>
+          <label className="flex items-center gap-2 text-xs">
+            Tilt{" "}
+            <input
+              type="range"
+              min={ORBIT_LIMITS.minPitch}
+              max={ORBIT_LIMITS.maxPitch}
+              value={Math.round(camera.pitch)}
+              aria-valuetext={String(Math.round(camera.pitch)) + " degrees"}
+              onChange={(e) => setCamera({ ...camera, pitch: e.target.valueAsNumber })}
+              className="w-20 accent-primary"
+            />
+          </label>
+          <label className="flex items-center gap-2 text-xs">
+            Zoom
+            <input
+              type="range"
+              min={ORBIT_LIMITS.minZoom}
+              max={ORBIT_LIMITS.maxZoom}
+              step={5}
+              value={camera.zoom}
+              aria-valuetext={String(camera.zoom) + "%"}
+              className="w-20 accent-primary"
+              onChange={(e) => setCamera({ ...camera, zoom: e.target.valueAsNumber })}
+            />
+          </label>
+          <button
+            type="button"
+            className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-border px-2 text-xs text-foreground hover:bg-accent focus-visible:outline-2"
+            onClick={() => setCamera(DEFAULT_SCENE_CAMERA)}
+          >
+            <RotateCcw aria-hidden="true" className="size-3.5" />
+            Reset view
+          </button>
+        </div>
+      </details>
+      {model && (
+        <details className="group border-t border-border/70 px-3">
+          <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 text-xs font-medium text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring">
+            <ChevronDown
+              aria-hidden="true"
+              className="size-4 group-open:rotate-180 motion-safe:transition-transform"
+            />
+            Scene values
+          </summary>
+          <ul aria-label={model.label} className="flex flex-wrap gap-1.5 pb-3 text-xs">
+            {model.kind === "chart"
+              ? model.values.map(({ label, value }) => (
+                  <li key={label} className="rounded-md bg-surface-muted px-2 py-1">
+                    {label}: {value}
+                  </li>
+                ))
+              : model.cells.map(({ value, caption, tone }, index) => (
+                  <li
+                    key={index}
+                    className="max-w-full [overflow-wrap:anywhere] rounded-md bg-surface-muted px-2 py-1"
+                  >
+                    {caption && <span className="text-muted-foreground">{caption} · </span>}
+                    <span className="font-mono">{value}</span>
+                    {tone && (
+                      <span className="text-muted-foreground">
+                        {" "}
+                        · {tone === "complete" ? "completed" : tone === "muted" ? "skipped" : tone}
+                      </span>
+                    )}
+                  </li>
+                ))}
+          </ul>
+        </details>
+      )}
     </div>
   );
 }
@@ -236,37 +411,31 @@ function drawArray(
   ctx: CanvasRenderingContext2D,
   project: Projection,
   step: SortingStep,
+  heights: number[],
   color: SceneColor,
 ) {
   const scale = Math.max(1, ...step.array.map((value) => Math.abs(value)));
-  const spacing = Math.min(66, 530 / step.array.length);
-  const width = spacing * 0.32;
+  if (step.array.length === 0) return;
+  const spacing = Math.min(76, 540 / step.array.length);
+  const width = spacing * 0.66;
   const base = step.array.some((value) => value < 0) ? 0 : -62;
   const bars = step.array.map((value, index) => {
     const x = (index - (step.array.length - 1) / 2) * spacing;
-    const extent = base + (value === 0 ? 2 : (value / scale) * 105);
-    const top = Math.max(base, extent);
-    const bottom = Math.min(base, extent);
-    const z = Math.min(width, 16);
-    const vertices: Point[] = [
-      [x - width, bottom, -z],
-      [x + width, bottom, -z],
-      [x + width, top, -z],
-      [x - width, top, -z],
-      [x - width, bottom, z],
-      [x + width, bottom, z],
-      [x + width, top, z],
-      [x - width, top, z],
-    ];
-    const fill = color(arrayColors[arrayMark(step, index)]);
-    const palette = [shade(fill, 68, "white"), fill, shade(fill, 57, "black")];
-    return { x, base, z, value, vertices, palette };
+    const height = heights[index];
+    const extent = height === 0 ? 2 : (height / scale) * 105;
+    return {
+      x,
+      value,
+      end: base + extent,
+      box: {
+        center: [x, base + extent / 2, 0] as Point,
+        size: [width, Math.abs(extent), Math.min(width, 37)] as Point,
+        fill: color(arrayColors[arrayMark(step, index)]),
+      },
+    };
   });
-
-  if (!bars.length) return;
-  const [first, last] = [bars[0], bars[bars.length - 1]];
-  const left = project([first.x - width, first.base, 0]);
-  const right = project([last.x + width, last.base, 0]);
+  const left = project([bars[0].x - width, base, 0]);
+  const right = project([bars[bars.length - 1].x + width, base, 0]);
   ctx.strokeStyle = color("--muted-foreground");
   ctx.setLineDash([4, 4]);
   ctx.beginPath();
@@ -275,45 +444,22 @@ function drawArray(
   ctx.stroke();
   ctx.setLineDash([]);
 
-  const faceIndices = [
-    [0, 1, 2, 3],
-    [4, 5, 6, 7],
-    [0, 1, 5, 4],
-    [3, 2, 6, 7],
-    [0, 3, 7, 4],
-    [1, 2, 6, 5],
-  ];
-  const faces = bars
-    .flatMap(({ vertices, palette }) =>
-      faceIndices.map((face, index) => {
-        const points = face.map((vertex) => project(vertices[vertex]));
-        return {
-          points,
-          color: palette[index < 2 ? 1 : index < 4 ? 0 : 2],
-          depth: points.reduce((sum, point) => sum + point.depth, 0) / points.length,
-        };
-      }),
-    )
-    .sort((a, b) => a.depth - b.depth);
-  ctx.lineWidth = 0.7;
-  ctx.strokeStyle = "#0f172a";
-  for (const { points, color } of faces) {
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    points.forEach((point, index) =>
-      index === 0 ? ctx.moveTo(point.x, point.y) : ctx.lineTo(point.x, point.y),
+  drawBoxes(
+    ctx,
+    project,
+    bars.map(({ box }) => box),
+    color,
+  );
+  for (const { x, end, value } of bars) {
+    const point = project([x, end, 0]);
+    drawLabel(
+      ctx,
+      point.x,
+      point.y + (value < 0 ? 14 : -13),
+      String(value),
+      color,
+      bars.length > 13 ? 15 : 19,
     );
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-  }
-
-  ctx.fillStyle = color("--foreground");
-  ctx.font = `${bars.length > 13 ? 12 : 17}px system-ui`;
-  ctx.textAlign = "center";
-  for (const { x, base, z, value } of bars) {
-    const location = project([x, base + (value / scale) * 105, z]);
-    ctx.fillText(String(value), location.x, location.y + (value < 0 ? 15 : -8));
   }
 }
 
@@ -352,7 +498,7 @@ function drawGraph(
     ctx.stroke();
   }
   const ordered = [...positions].sort((a, b) => a[1].depth - b[1].depth);
-  const radius = nodes.length > 17 ? 12 : 17;
+  const radius = nodes.length > 17 ? 12 : nodes.length > 10 ? 16 : 22;
   for (const [id, pos] of ordered) {
     const r = radius * pos.factor;
     const state =
@@ -374,7 +520,7 @@ function drawGraph(
     );
     gradient.addColorStop(0, shade(fill, 35, "white"));
     gradient.addColorStop(0.36, fill);
-    gradient.addColorStop(1, shade(fill, 55, "black"));
+    gradient.addColorStop(1, shade(fill, 52, color("--background")));
     ctx.fillStyle = gradient;
     ctx.strokeStyle = id === input.start ? color("--foreground") : fill;
     ctx.lineWidth = id === input.start ? 2.2 : 1.2;
@@ -385,11 +531,11 @@ function drawGraph(
     ctx.font = `700 ${radius === 12 ? 13 : id.length === 1 ? 22 : id.length < 4 ? 16 : 12}px system-ui`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.strokeStyle = "#0f172a";
+    ctx.strokeStyle = color("--background");
     ctx.lineWidth = 3;
     const label = id.length > 4 ? id.slice(0, 3) + "…" : id;
     ctx.strokeText(label, pos.x, pos.y);
-    ctx.fillStyle = "#f8fafc";
+    ctx.fillStyle = color("--foreground");
     ctx.fillText(label, pos.x, pos.y);
   }
 }

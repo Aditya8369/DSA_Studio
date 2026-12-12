@@ -1,5 +1,5 @@
 import { useId, useMemo, useState } from "react";
-import { ChevronDown, Link2, RotateCcw, Sparkles } from "lucide-react";
+import { Box, ChevronDown, Layers2, Link2, RotateCcw, SlidersHorizontal } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -103,18 +103,18 @@ function VisualizationPlayer({
     trace ??
     (searchStep?.lesson && searchStep.search
       ? {
-        ...searchStep.lesson,
-        message: searchStep.message,
-        lanes: [],
-        facts: [
-          { label: "Target", value: searchStep.search.target },
-          { label: "Comparisons", value: searchStep.lesson.comparisons },
-          {
-            label: "Candidates",
-            value: Math.max(0, searchStep.search.right - searchStep.search.left + 1),
-          },
-        ],
-      }
+          ...searchStep.lesson,
+          message: searchStep.message,
+          lanes: [],
+          facts: [
+            { label: "Target", value: searchStep.search.target },
+            { label: "Comparisons", value: searchStep.lesson.comparisons },
+            {
+              label: "Candidates",
+              value: Math.max(0, searchStep.search.right - searchStep.search.left + 1),
+            },
+          ],
+        }
       : undefined);
   const titles = trace
     ? traceSteps.map(({ title }) => title)
@@ -184,7 +184,15 @@ function VisualizationPlayer({
   );
 
   const stage = trace ? (
-    <TraceStage step={trace} scale={chartScale} />
+    view === "3D" ? (
+      <SpatialVisualization
+        scene={{ kind: "trace", step: trace, scale: chartScale }}
+        camera={camera}
+        setCamera={setCamera}
+      />
+    ) : (
+      <TraceStage step={trace} scale={chartScale} />
+    )
   ) : definition.kind === "graph" ? (
     <GraphVisualization
       input={input as GraphInput}
@@ -293,29 +301,46 @@ function VisualizationPlayer({
           )}
         </div>
       )}
-      {!trace && (
-        <div role="group" aria-label="Visualization view" className="flex justify-end gap-1">
-          {(["2D", "3D"] as const).map((mode) => (
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-2.5">
+        <h2 className="text-sm font-semibold text-foreground">Interactive playback</h2>
+        <div
+          role="group"
+          aria-label="Visualization view"
+          className="inline-flex items-center gap-0.5 rounded-lg border border-border/70 bg-surface-muted p-0.5"
+        >
+          {(
+            [
+              { label: "2D", Icon: Layers2 },
+              { label: "3D", Icon: Box },
+            ] as const
+          ).map(({ label, Icon }) => (
             <Button
-              key={mode}
+              key={label}
               type="button"
               size="sm"
-              variant={mode === view ? "secondary" : "ghost"}
-              aria-pressed={mode === view}
-              onClick={() => setView(mode)}
+              variant="ghost"
+              className={
+                "h-8 gap-1.5 rounded-md px-2.5 " +
+                (label === view
+                  ? "bg-card text-primary shadow-xs hover:bg-card"
+                  : "text-muted-foreground")
+              }
+              aria-pressed={label === view}
+              onClick={() => setView(label)}
             >
-              {mode}
+              <Icon aria-hidden="true" className="size-3.5" />
+              {label}
             </Button>
           ))}
         </div>
-      )}
+      </div>
       <div className="@container">
         {detail ? (
           <>
-            <div className="grid min-w-0 gap-3 @min-[48rem]:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+            <div className="grid min-w-0 gap-3 @min-[48rem]:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] @min-[48rem]:grid-rows-[auto_1fr]">
               <div className="min-w-0 @min-[48rem]:col-start-1">{stage}</div>
               <div
-                className={`sticky ${inDialog ? "top-0" : "top-14"} z-20 min-w-0 @min-[48rem]:static @min-[48rem]:col-start-1`}
+                className={`self-start sticky ${inDialog ? "top-0" : "top-14"} z-20 min-w-0 @min-[48rem]:static @min-[48rem]:col-start-1`}
               >
                 {controls}
               </div>
@@ -350,6 +375,7 @@ function VisualizationPlayer({
         ) : (
           <div className="space-y-3">
             {stage}
+            {controls}
             <p
               role="status"
               className="rounded-lg border border-border/80 bg-surface-muted/80 px-3.5 py-2.5 text-sm text-foreground"
@@ -357,7 +383,6 @@ function VisualizationPlayer({
               <span className="mr-1.5 font-semibold text-primary">Step {player.index + 1}:</span>
               {step.message}
             </p>
-            {controls}
           </div>
         )}
       </div>
@@ -389,7 +414,7 @@ function VisualizationPlayer({
               className="w-full justify-between text-xs font-medium text-muted-foreground hover:text-foreground"
             >
               <span className="flex items-center gap-1.5">
-                <Sparkles className="h-3.5 w-3.5 text-primary" />
+                <SlidersHorizontal aria-hidden="true" className="h-3.5 w-3.5 text-primary" />
                 Custom input
               </span>
               <ChevronDown
