@@ -28,6 +28,7 @@ export function InteractiveVisualizer(props: {
   definition: VisualizationDefinition;
   className?: string;
   initialStep?: number;
+  inDialog?: boolean;
   sharedTrace?: string | null;
 }) {
   return (
@@ -47,11 +48,13 @@ function VisualizationPlayer({
   definition,
   className = "",
   initialStep,
+  inDialog = false,
   sharedTrace,
 }: {
   definition: VisualizationDefinition;
   className?: string;
   initialStep?: number;
+  inDialog?: boolean;
   sharedTrace?: string | null;
 }) {
   const [restoredTrace] = useState(() =>
@@ -100,18 +103,18 @@ function VisualizationPlayer({
     trace ??
     (searchStep?.lesson && searchStep.search
       ? {
-          ...searchStep.lesson,
-          message: searchStep.message,
-          lanes: [],
-          facts: [
-            { label: "Target", value: searchStep.search.target },
-            { label: "Comparisons", value: searchStep.lesson.comparisons },
-            {
-              label: "Candidates",
-              value: Math.max(0, searchStep.search.right - searchStep.search.left + 1),
-            },
-          ],
-        }
+        ...searchStep.lesson,
+        message: searchStep.message,
+        lanes: [],
+        facts: [
+          { label: "Target", value: searchStep.search.target },
+          { label: "Comparisons", value: searchStep.lesson.comparisons },
+          {
+            label: "Candidates",
+            value: Math.max(0, searchStep.search.right - searchStep.search.left + 1),
+          },
+        ],
+      }
       : undefined);
   const titles = trace
     ? traceSteps.map(({ title }) => title)
@@ -218,7 +221,7 @@ function VisualizationPlayer({
       aria-keyshortcuts="ArrowLeft ArrowRight"
       tabIndex={0}
       className={
-        "space-y-3.5 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring " +
+        "space-y-3.5 rounded-xl pb-[env(safe-area-inset-bottom)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring " +
         className
       }
       onKeyDown={(event) => {
@@ -310,16 +313,20 @@ function VisualizationPlayer({
         {detail ? (
           <>
             <div className="grid min-w-0 gap-3 @min-[48rem]:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-              <div className="min-w-0 space-y-3">
-                {stage}
+              <div className="min-w-0 @min-[48rem]:col-start-1">{stage}</div>
+              <div
+                className={`sticky ${inDialog ? "top-0" : "top-14"} z-20 min-w-0 @min-[48rem]:static @min-[48rem]:col-start-1`}
+              >
                 {controls}
               </div>
-              <TraceDetails
-                step={detail}
-                code={definition.theory.pseudocode}
-                index={player.index}
-                total={steps.length}
-              />
+              <div className="min-w-0 @min-[48rem]:col-start-2 @min-[48rem]:row-start-1 @min-[48rem]:row-span-2">
+                <TraceDetails
+                  step={detail}
+                  code={definition.theory.pseudocode}
+                  index={player.index}
+                  total={steps.length}
+                />
+              </div>
             </div>
             <nav
               aria-label="Walkthrough steps"
