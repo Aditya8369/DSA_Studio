@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("the workspace starts flush at the top before and after hydration", async ({
+test("the workspace keeps a small top inset before and after hydration", async ({
   page,
   viewport,
 }) => {
@@ -15,19 +15,19 @@ test("the workspace starts flush at the top before and after hydration", async (
 
   const banner = page.getByRole("banner");
   const sidebar = page.locator('[data-sidebar="sidebar"]');
-  const assertAtTop = async () => {
+  const assertTopInset = async () => {
     await expect(banner).toBeVisible();
-    expect((await banner.boundingBox())?.y).toBe(0);
+    expect((await banner.boundingBox())?.y).toBe(6);
     if (viewport && viewport.width >= 768) {
       await expect(sidebar).toBeVisible();
-      expect((await sidebar.boundingBox())?.y).toBe(0);
+      expect((await sidebar.boundingBox())?.y).toBe(6);
     }
   };
 
   try {
     await page.goto("/", { waitUntil: "commit" });
     await expect(banner).toHaveCSS("position", "sticky");
-    await assertAtTop();
+    await assertTopInset();
   } finally {
     releaseScripts();
   }
@@ -35,10 +35,10 @@ test("the workspace starts flush at the top before and after hydration", async (
   await expect(
     page.getByRole("button", { name: /Switch to (day|night) mode/ }).locator("svg"),
   ).toBeVisible();
-  await assertAtTop();
+  await assertTopInset();
   await page.evaluate(() => window.scrollTo(0, 200));
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
-  await assertAtTop();
+  await assertTopInset();
 });
 
 test("workspace navigation lives in the sidebar and Go Pro stays in the header", async ({
