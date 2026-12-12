@@ -18,6 +18,7 @@ const {
   generateBubbleSortSteps,
   generateSelectionSortSteps,
   generateInsertionSortSteps,
+  generateMergeSortSteps,
 } = await import("../src/lib/visualizations/sorting.ts");
 const {
   VISUALIZATIONS,
@@ -183,10 +184,11 @@ test("Registry exposes unique identifiers and topic mappings", () => {
   assert.ok(getVisualization("dfs"));
   assert.ok(getVisualization("bubble-sort"));
   assert.ok(getVisualization("selection-sort"));
+  assert.ok(getVisualization("merge-sort"));
   assert.equal(getVisualization("unknown"), undefined);
 
   assert.equal(getVisualizationsForTopic("graphs").length, 2);
-  assert.equal(getVisualizationsForTopic("sorting").length, 3);
+  assert.equal(getVisualizationsForTopic("sorting").length, 4);
   assert.equal(getVisualizationsForTopic("trees").length, 3);
 });
 
@@ -424,6 +426,7 @@ test("Sorting counters stay at zero for empty and single-element arrays", () => 
     generateBubbleSortSteps,
     generateSelectionSortSteps,
     generateInsertionSortSteps,
+    generateMergeSortSteps,
   ]) {
     assert.deepEqual(finalMetrics(generateSteps({ values: [] })), { comparisons: 0, writes: 0 });
     assert.deepEqual(finalMetrics(generateSteps({ values: [7] })), { comparisons: 0, writes: 0 });
@@ -445,6 +448,44 @@ test("Sorting counters match the number of comparison steps for every default in
     );
     assertMetricsGrowSensibly(steps);
   }
+});
+
+test("Merge sort comparison snapshots preserve both source values", () => {
+  const steps = generateMergeSortSteps({ values: [2, 1] });
+  const comparison = steps.find((step) => step.comparing !== null);
+  assert.ok(comparison);
+  assert.deepEqual(comparison.array, [2, 1]);
+  assert.deepEqual(comparison.mergeOutput, [1]);
+  assert.deepEqual(steps.at(-1).array, [1, 2]);
+});
+
+test("Merge sort shows split and merge phases and handles duplicates and negative values", () => {
+  const input = { values: [4, -2, 4, 1, -2] };
+  const steps = generateMergeSortSteps(input);
+  assert.deepEqual(input.values, [4, -2, 4, 1, -2]);
+  assert.deepEqual(steps[0].array, input.values);
+  assert.deepEqual(steps.at(-1).array, [-2, -2, 1, 4, 4]);
+  assert.ok(steps.some((step) => step.message.startsWith("Split range")));
+  assert.ok(steps.some((step) => step.message.startsWith("Merge sorted ranges")));
+  assert.ok(steps.some((step) => step.message.startsWith("Write merged range")));
+
+  const comparison = steps.find((step) => step.mergeOutput?.length && step.comparing);
+  assert.ok(comparison, "merge snapshots should include comparison highlights and a temporary buffer");
+  const [leftIndex, rightIndex] = comparison.comparing;
+  assert.deepEqual(comparison.array.slice(leftIndex, rightIndex + 1), [4, -2]);
+  assert.deepEqual(comparison.mergeOutput, [-2]);
+  assert.deepEqual(
+    generateMergeSortSteps({ values: [-3, -1, 0, 2] }).at(-1).array,
+    [-3, -1, 0, 2],
+  );
+  assert.deepEqual(
+    generateMergeSortSteps({ values: [4, 3, 2, 1] }).at(-1).array,
+    [1, 2, 3, 4],
+  );
+  assert.deepEqual(
+    generateMergeSortSteps({ values: [1, 2] }).at(-1).sortedIndices,
+    [0, 1],
+  );
 });
 
 console.log(`\n📊 Results: ${passed} passed, ${failed} failed\n`);
