@@ -92,6 +92,22 @@ test("workspace navigation lives in the sidebar and Go Pro stays in the header",
   );
 });
 
+test("Cedar Vale uses a warm surface alongside its green accent", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("dsa-sheet-theme", "dark");
+    localStorage.setItem("dsa-studio-theme-preset", "greenhouse-studio");
+  });
+
+  await page.goto("/");
+  await expect(page.locator('img[src="/themes/greenhouse-studio/night.webp"]')).toHaveCount(1);
+  const progress = page.locator(".bg-surface").filter({
+    has: page.getByText("DSA Progress", { exact: true }),
+  });
+  await expect(progress).toHaveCSS("background-color", "oklch(0.3 0.04 65 / 0.96)");
+  const study = page.getByRole("main").getByRole("link", { name: "Study sessions", exact: true });
+  await expect(study).toHaveCSS("background-color", "oklch(0.7 0.15 155)");
+});
+
 test("wallpaper selections update the palette and live 3D scene", async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem("dsa-sheet-theme", "dark");
