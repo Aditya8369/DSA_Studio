@@ -23,13 +23,15 @@ import {
   getVisualizationsForTopic,
 } from "@/lib/visualizations/registry";
 import { getProblem, getTopic } from "@/data/problems";
+import { readSharedTrace, validateSharedTrace } from "@/lib/visualizations/share-link";
 
 export const Route = createFileRoute("/visualizations/$id")({
-  validateSearch: (search): { step?: number } => ({
+  validateSearch: (search): { step?: number; trace?: string | null } => ({
     step:
       typeof search.step === "number" && Number.isSafeInteger(search.step) && search.step > 1
         ? search.step
         : undefined,
+    trace: validateSharedTrace(search.trace),
   }),
   loader: ({ params }) => {
     if (!getVisualization(params.id)) throw notFound();
@@ -57,7 +59,7 @@ export const Route = createFileRoute("/visualizations/$id")({
 
 function VisualizationLearningPage() {
   const { id } = Route.useLoaderData();
-  const { step } = Route.useSearch();
+  const { step, trace } = Route.useSearch();
   const [copiedCode, setCopiedCode] = useState(false);
   const visualization = getVisualization(id);
   if (!visualization) throw notFound();
@@ -138,7 +140,11 @@ function VisualizationLearningPage() {
             </nav>
           )}
           <div className="rounded-xl border border-border/70 bg-card p-3 sm:p-4 shadow-sm">
-            <InteractiveVisualizer definition={visualization} initialStep={step ?? 1} />
+            <InteractiveVisualizer
+              definition={visualization}
+              initialStep={step ?? 1}
+              sharedTrace={readSharedTrace(trace)}
+            />
           </div>
           <Button asChild variant="outline">
             <Link to="/problems" search={{ topic: visualization.topicSlug }}>
