@@ -1,5 +1,46 @@
 import { expect, test } from "@playwright/test";
 
+test("the workspace starts flush at the top before and after hydration", async ({
+  page,
+  viewport,
+}) => {
+  let releaseScripts;
+  const scriptsReady = new Promise((resolve) => {
+    releaseScripts = resolve;
+  });
+  await page.route("**/assets/*.js", async (route) => {
+    await scriptsReady;
+    await route.continue();
+  });
+
+  const banner = page.getByRole("banner");
+  const sidebar = page.locator('[data-sidebar="sidebar"]');
+  const assertAtTop = async () => {
+    await expect(banner).toBeVisible();
+    expect((await banner.boundingBox())?.y).toBe(0);
+    if (viewport && viewport.width >= 768) {
+      await expect(sidebar).toBeVisible();
+      expect((await sidebar.boundingBox())?.y).toBe(0);
+    }
+  };
+
+  try {
+    await page.goto("/", { waitUntil: "commit" });
+    await expect(banner).toHaveCSS("position", "sticky");
+    await assertAtTop();
+  } finally {
+    releaseScripts();
+  }
+
+  await expect(
+    page.getByRole("button", { name: /Switch to (day|night) mode/ }).locator("svg"),
+  ).toBeVisible();
+  await assertAtTop();
+  await page.evaluate(() => window.scrollTo(0, 200));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await assertAtTop();
+});
+
 test("workspace navigation lives in the sidebar and Go Pro stays in the header", async ({
   page,
 }) => {
