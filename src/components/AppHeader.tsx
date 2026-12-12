@@ -275,7 +275,7 @@ function WorkspaceSearch({ title }: { title: string }) {
 export function AppHeader({ title }: { title: string }) {
   return (
     <>
-      <header className="sticky top-2 z-30 flex w-full flex-wrap items-center gap-1 rounded-xl border border-border/70 bg-card p-1.5 shadow-sm backdrop-blur-xl sm:gap-2 sm:p-2 sm:px-3 md:top-3">
+      <header className="sticky top-0 z-30 flex w-full flex-wrap items-center gap-1 rounded-xl border border-border/70 bg-card p-1.5 shadow-sm backdrop-blur-xl sm:gap-2 sm:p-2 sm:px-3">
         <SidebarTrigger className="size-8 shrink-0 sm:size-10 md:hidden" title="Toggle sidebar" />
         <h1 className="min-w-0 flex-1 truncate text-sm font-semibold tracking-tight sm:text-base">
           {title}
