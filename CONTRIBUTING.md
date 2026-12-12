@@ -26,6 +26,7 @@ This policy applies prospectively to contributions submitted after it is publish
   - [Pull Request Checklist](#pull-request-checklist)
   - [Code Review and Merge](#9-code-review-and-merge)
 - [Adding New Problems](#adding-new-problems)
+- [Adding Visualization Lessons](#adding-visualization-lessons)
 - [Before Submitting](#before-submitting)
 - [Thank You](#thank-you)
 
@@ -112,6 +113,8 @@ npm run dev
 Open the local URL displayed in your terminal to explore the project and test its UI, UX, features, and functionality.
 
 ### 5. Create a New Branch
+
+To claim an open issue, include the word `claim` in a new comment, such as `/claim` or `I'd like to claim this issue.` GitHub will add your account to the issue's assignees.
 
 Create a separate branch for your changes:
 
@@ -217,6 +220,22 @@ Wait for the maintainers to review your Pull Request. Make any additional change
 6. **Open a Pull Request** to the `main` branch of `https://github.com/KanishJebaMathewM/DSA_Studio`.
 
 > 💡 **Tip:** Have questions or want to discuss an idea before opening a PR? Join our [Discord community](https://discord.gg/7MhyE48Au) and talk directly with the maintainers and contributors!
+
+## Adding Visualization Lessons
+
+Follow the [visualization lesson recipe](docs/visualization-lessons.md) to add a trace, register it under a topic, and verify the lesson.
+
+### Visualization Lab browser smoke test
+
+Install the project dependencies and Chromium, then start the app in guest mode:
+
+```bash
+npm ci
+npx playwright install chromium
+VITE_SUPABASE_URL= VITE_SUPABASE_PUBLISHABLE_KEY= npm run dev -- --port 3000 --strictPort
+```
+
+In a second terminal, run `npm run test:browser -- visualization-lab.spec.ts`. The shared Playwright configuration tests desktop and mobile guests against the app on port 3000. It checks topic filters, lesson playback, and invalid and valid custom input. Set `PLAYWRIGHT_BASE_URL` to run against another guest server. On Linux, use `npx playwright install --with-deps chromium` if Chromium's system dependencies are missing.
 
 ## Before Submitting
 

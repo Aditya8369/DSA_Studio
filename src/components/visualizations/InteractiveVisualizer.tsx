@@ -5,6 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useStepPlayer } from "@/hooks/use-step-player";
 import { DEFAULT_SCENE_CAMERA } from "@/lib/visualizations/camera";
+import { getVisualizationScenarios } from "@/lib/visualizations/scenarios";
+import { ARRAY_OPERATIONS_ID } from "@/lib/visualizations/array-operations";
+import { ArrayOperationControls } from "./ArrayOperationControls";
 import { GraphVisualization } from "./GraphVisualization";
 import { SortingVisualization } from "./SortingVisualization";
 import { SpatialVisualization } from "./SpatialVisualization";
@@ -43,6 +46,7 @@ function VisualizationPlayer({
     definition.defaultInput,
   );
   const [raw, setRaw] = useState(definition.defaultValueText);
+  const [appliedText, setAppliedText] = useState(definition.defaultValueText);
   const [error, setError] = useState<string | null>(null);
   const [speed, setSpeed] = useState(1);
   const [view, setView] = useState<"2D" | "3D">("2D");
@@ -50,6 +54,12 @@ function VisualizationPlayer({
   const [customOpen, setCustomOpen] = useState(false);
   const [linkFeedback, setLinkFeedback] = useState("");
   const inputId = useId();
+  const hasArrayOperations = definition.id === ARRAY_OPERATIONS_ID;
+  const scenarios = getVisualizationScenarios(definition);
+  const activeScenario = scenarios.find(
+    ([, text, lookFor]) => text === appliedText && Boolean(lookFor),
+  );
+  const scenarioNoteId = inputId + "-scenario-note";
 
   const steps = useMemo(() => {
     if (definition.kind === "graph") {
@@ -93,8 +103,8 @@ function VisualizationPlayer({
     ...traceSteps.flatMap((entry) => entry.chart?.map(({ value }) => value) ?? []),
   );
 
-  const applyCustomInput = () => {
-    const result = definition.parseInput(raw);
+  const applyInput = (text: string) => {
+    const result = definition.parseInput(text);
     if (!result.ok) {
       setError(result.error);
       return;
@@ -102,6 +112,8 @@ function VisualizationPlayer({
     setError(null);
     player.reset();
     setInput(result.input);
+    setRaw(text);
+    setAppliedText(text);
     setCustomOpen(false);
   };
 
@@ -109,6 +121,7 @@ function VisualizationPlayer({
     player.reset();
     setInput(definition.defaultInput);
     setRaw(definition.defaultValueText);
+    setAppliedText(definition.defaultValueText);
     setError(null);
   };
 
@@ -191,6 +204,58 @@ function VisualizationPlayer({
         }
       }}
     >
+      {hasArrayOperations && (
+        <ArrayOperationControls
+          defaultText={definition.defaultValueText}
+          atEnd={player.atEnd}
+          hasRun={input !== definition.defaultInput}
+          onRun={(input) => {
+            player.reset();
+            setInput(input);
+          }}
+          onRestore={restoreDefault}
+        />
+      )}
+      {scenarios.length > 0 && (
+        <div className="space-y-1.5">
+          <div
+            role="group"
+            aria-label="Input scenarios"
+            className="flex flex-wrap items-center gap-1.5"
+          >
+            <span className="mr-1 text-xs font-semibold text-muted-foreground">Try a case</span>
+            <Button
+              type="button"
+              size="sm"
+              variant={appliedText === definition.defaultValueText ? "secondary" : "outline"}
+              aria-pressed={appliedText === definition.defaultValueText}
+              onClick={restoreDefault}
+            >
+              Default
+            </Button>
+            {scenarios.map(([label, text, lookFor]) => (
+              <Button
+                key={label}
+                type="button"
+                size="sm"
+                variant={appliedText === text ? "secondary" : "outline"}
+                aria-pressed={appliedText === text}
+                aria-describedby={appliedText === text && lookFor ? scenarioNoteId : undefined}
+                title={lookFor || undefined}
+                onClick={() => applyInput(text)}
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
+          {activeScenario?.[2] && (
+            <p id={scenarioNoteId} className="text-xs text-muted-foreground">
+              <span className="font-semibold text-foreground">Look for: </span>
+              {activeScenario[2]}
+            </p>
+          )}
+        </div>
+      )}
       {!trace && (
         <div role="group" aria-label="Visualization view" className="flex justify-end gap-1">
           {(["2D", "3D"] as const).map((mode) => (
@@ -268,66 +333,68 @@ function VisualizationPlayer({
       )}
 
       {/* Custom Input Accordion */}
-      <Collapsible
-        open={customOpen}
-        onOpenChange={setCustomOpen}
-        className="rounded-lg border border-border/70 bg-surface/80 p-3"
-      >
-        <CollapsibleTrigger asChild>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="w-full justify-between text-xs font-medium text-muted-foreground hover:text-foreground"
-          >
-            <span className="flex items-center gap-1.5">
-              <Sparkles className="h-3.5 w-3.5 text-primary" />
-              Custom input
-            </span>
-            <ChevronDown
-              aria-hidden="true"
-              className={`h-4 w-4 transition-transform ${customOpen ? "rotate-180" : ""}`}
-            />
-          </Button>
-        </CollapsibleTrigger>
-        <CollapsibleContent className="pt-3">
-          <div className="space-y-2">
-            <label htmlFor={inputId} className="text-xs font-medium text-foreground">
-              {definition.inputHint}
-            </label>
-            <Textarea
-              id={inputId}
-              value={raw}
-              onChange={(e) => {
-                setRaw(e.target.value);
-                if (error) setError(null);
-              }}
-              rows={3}
-              className="font-mono text-xs bg-surface border-border text-foreground"
-              aria-invalid={!!error}
-              aria-describedby={error ? `${inputId}-error` : undefined}
-            />
-            {error && (
-              <p
-                id={`${inputId}-error`}
-                role="alert"
-                className="text-xs font-medium text-destructive"
-              >
-                {error}
-              </p>
-            )}
-            <div className="flex flex-wrap gap-2 pt-1">
-              <Button type="button" size="sm" onClick={applyCustomInput}>
-                Apply input
-              </Button>
-              <Button type="button" size="sm" variant="outline" onClick={restoreDefault}>
-                <RotateCcw className="h-3.5 w-3.5 mr-1" />
-                Restore default
-              </Button>
+      {!hasArrayOperations && (
+        <Collapsible
+          open={customOpen}
+          onOpenChange={setCustomOpen}
+          className="rounded-lg border border-border/70 bg-surface/80 p-3"
+        >
+          <CollapsibleTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="w-full justify-between text-xs font-medium text-muted-foreground hover:text-foreground"
+            >
+              <span className="flex items-center gap-1.5">
+                <Sparkles className="h-3.5 w-3.5 text-primary" />
+                Custom input
+              </span>
+              <ChevronDown
+                aria-hidden="true"
+                className={`h-4 w-4 transition-transform ${customOpen ? "rotate-180" : ""}`}
+              />
+            </Button>
+          </CollapsibleTrigger>
+          <CollapsibleContent className="pt-3">
+            <div className="space-y-2">
+              <label htmlFor={inputId} className="text-xs font-medium text-foreground">
+                {definition.inputHint}
+              </label>
+              <Textarea
+                id={inputId}
+                value={raw}
+                onChange={(e) => {
+                  setRaw(e.target.value);
+                  if (error) setError(null);
+                }}
+                rows={3}
+                className="font-mono text-xs bg-surface border-border text-foreground"
+                aria-invalid={!!error}
+                aria-describedby={error ? `${inputId}-error` : undefined}
+              />
+              {error && (
+                <p
+                  id={`${inputId}-error`}
+                  role="alert"
+                  className="text-xs font-medium text-destructive"
+                >
+                  {error}
+                </p>
+              )}
+              <div className="flex flex-wrap gap-2 pt-1">
+                <Button type="button" size="sm" onClick={() => applyInput(raw)}>
+                  Apply input
+                </Button>
+                <Button type="button" size="sm" variant="outline" onClick={restoreDefault}>
+                  <RotateCcw className="h-3.5 w-3.5 mr-1" />
+                  Restore default
+                </Button>
+              </div>
             </div>
-          </div>
-        </CollapsibleContent>
-      </Collapsible>
+          </CollapsibleContent>
+        </Collapsible>
+      )}
     </div>
   );
 }
