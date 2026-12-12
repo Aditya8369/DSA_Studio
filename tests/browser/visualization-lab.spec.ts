@@ -125,3 +125,30 @@ test("restores the shared array operation and its selected step", async ({ page 
   await expect(player.getByRole("spinbutton", { name: "Second index" })).toHaveValue("2");
   await expect(player.getByRole("button", { name: "Copy custom step link" })).toBeVisible();
 });
+
+test("shares the normalized values of a valid array operation", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: () => Promise.reject(new Error("Clipboard unavailable")) },
+    });
+  });
+  await page.goto("/visualizations/array-operations");
+  await expect(
+    page.getByRole("button", { name: /Switch to (day|night) mode/ }).locator("svg"),
+  ).toBeVisible();
+
+  const player = page.getByRole("region", { name: "Array Operations player" });
+  await player.getByRole("button", { name: "Update", exact: true }).click();
+  await player.getByRole("spinbutton", { name: "Index", exact: true }).fill("1");
+  await player.getByRole("spinbutton", { name: "Value", exact: true }).fill("0".repeat(195) + "5");
+  await player.getByRole("button", { name: "Trace update" }).click();
+  await player.getByRole("button", { name: "Next step", exact: true }).click();
+  await player.getByRole("button", { name: "Copy custom step link" }).click();
+
+  const feedback = await player.getByText(/^Copy this link:/).innerText();
+  await page.goto(feedback.replace("Copy this link: ", ""));
+  await expect(player.getByRole("alert")).toHaveCount(0);
+  await expect(player.getByRole("slider", { name: "Step timeline" })).toHaveValue("1");
+  await expect(player.getByRole("spinbutton", { name: "Value", exact: true })).toHaveValue("5");
+});

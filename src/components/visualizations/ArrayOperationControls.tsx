@@ -52,7 +52,7 @@ export function ArrayOperationControls({
     try {
       const text = [values, operation.id, first, second].join(" | ");
       const parsed = traceArrayOperation(text);
-      onRun({ steps: parsed.steps }, text);
+      onRun({ steps: parsed.steps }, parsed.inputText);
       setResult(parsed.values.join(", "));
       setError("");
     } catch (err) {
