@@ -472,7 +472,8 @@ test("Merge sort shows split and merge phases and handles duplicates and negativ
   const comparison = steps.find((step) => step.mergeOutput?.length && step.comparing);
   assert.ok(comparison, "merge snapshots should include comparison highlights and a temporary buffer");
   const [leftIndex, rightIndex] = comparison.comparing;
-  assert.deepEqual(comparison.array.slice(leftIndex, rightIndex + 1), [-2, 4]);
+  assert.deepEqual(comparison.array.slice(leftIndex, rightIndex + 1), [4, -2]);
+  assert.deepEqual(comparison.mergeOutput, [-2]);
   assert.deepEqual(
     generateMergeSortSteps({ values: [-3, -1, 0, 2] }).at(-1).array,
     [-3, -1, 0, 2],
