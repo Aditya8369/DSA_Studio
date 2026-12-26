@@ -5,6 +5,7 @@ import {
   BarChart3,
   Folders,
   Tags,
+  CircleHelp,
   Bookmark,
   Boxes,
   BookOpenCheck,
@@ -34,6 +35,7 @@ import {
 } from "@/components/ui/dialog";
 import { ThemeSelector } from "./ThemeSelector";
 import { SoundscapeControl } from "./SoundscapeControl";
+import { MiniGames } from "./arcade/MiniGames";
 import { GitHubStarsButton } from "./GitHubStarsButton";
 import { useGlobalSearch } from "@/lib/search-context";
 import { UserMenu } from "@/components/auth/UserMenu";
@@ -53,6 +55,7 @@ const quickLinks = [
   { to: "/sheets", label: "My sheets", icon: Folders },
   { to: "/progress", label: "Progress", icon: BarChart3 },
   { to: "/pricing", label: "Pricing", icon: Tags },
+  { to: "/help", label: "Help & Contact", icon: CircleHelp },
 ] as const;
 
 const filterablePaths = new Set(["/", "/practice", "/revision", "/bookmarks", "/progress"]);
@@ -262,7 +265,7 @@ function WorkspaceSearch({ title }: { title: string }) {
           size="sm"
           onClick={() => setQuery("")}
           aria-label={`Clear ${title} filter: ${query}`}
-          className="order-last max-w-full justify-start"
+          className="order-last min-w-0 max-w-full justify-start max-sm:basis-full"
         >
           <span className="truncate">Filter: {query}</span>
           <X aria-hidden="true" className="size-4" />
@@ -275,21 +278,24 @@ function WorkspaceSearch({ title }: { title: string }) {
 export function AppHeader({ title }: { title: string }) {
   return (
     <>
-      <header className="sticky top-[var(--workspace-top-inset)] z-30 flex w-full flex-wrap items-center gap-1 rounded-xl border border-border/70 bg-card p-1.5 shadow-sm backdrop-blur-xl sm:gap-2 sm:p-2 sm:px-3">
+      <header className="sticky top-[var(--workspace-top-inset)] z-30 grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-1 gap-y-1.5 rounded-xl border border-border/70 bg-card p-1.5 shadow-sm backdrop-blur-xl sm:gap-2 sm:p-2 sm:px-3 @min-[40rem]:grid-cols-[auto_minmax(0,1fr)_auto_auto]">
         <SidebarTrigger className="size-8 shrink-0 sm:size-10 md:hidden" title="Toggle sidebar" />
-        <h1 className="min-w-0 flex-1 truncate text-sm font-semibold tracking-tight sm:text-base">
+        <h1 className="col-start-2 row-start-1 min-w-0 truncate text-sm font-semibold tracking-tight sm:text-base">
           {title}
         </h1>
-        <WorkspaceSearch title={title} />
-        <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+        <div className="col-span-full row-start-2 flex min-w-0 flex-wrap items-center gap-1 border-t pt-1.5 @min-[40rem]:col-span-1 @min-[40rem]:col-start-3 @min-[40rem]:row-start-1 @min-[40rem]:justify-end @min-[40rem]:border-t-0 @min-[40rem]:pt-0">
+          <WorkspaceSearch title={title} />
+          <MiniGames />
           <SoundscapeControl />
           <ThemeSelector />
           <div className="hidden xl:block">
             <GitHubStarsButton />
           </div>
+          <GoProLink />
+        </div>
+        <div className="col-start-3 row-start-1 @min-[40rem]:col-start-4">
           <UserMenu />
         </div>
-        <GoProLink />
       </header>
     </>
   );

@@ -1,3 +1,4 @@
+import { dayKey } from "@/lib/dates";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ClientOnly, createFileRoute, Link } from "@tanstack/react-router";
 import { Download, RotateCcw, Upload } from "lucide-react";
@@ -24,6 +25,13 @@ import {
   useProgress,
   useProgressAccess,
 } from "@/lib/progress-store";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useGlobalSearch } from "@/lib/search-context";
 
 export const Route = createFileRoute("/progress")({
@@ -80,8 +88,7 @@ function ProgressPage() {
     const payload = { version: 1 as const, progress };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
-    const date = new Date();
-    const datePart = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    const datePart = dayKey(new Date());
     const anchor = document.createElement("a");
     anchor.href = url;
     anchor.download = `dsa-progress-${datePart}.json`;
@@ -215,15 +222,32 @@ function ProgressPage() {
             </Button>
             {canRestore && (
               <>
-                <select
-                  aria-label="Import behavior"
+                <Select
                   value={importMode}
-                  onChange={(event) => setImportMode(event.target.value as "merge" | "replace")}
-                  className="h-8 rounded-md border border-input bg-background px-2 text-xs"
+                  onValueChange={(value) => setImportMode(value as "merge" | "replace")}
                 >
-                  <option value="merge">Merge</option>
-                  <option value="replace">Replace local progress</option>
-                </select>
+                  <SelectTrigger
+                    aria-label="Import behavior"
+                    className="h-8 w-auto min-w-[165px] cursor-pointer rounded-md border border-input bg-background px-2 text-xs transition-colors hover:bg-accent hover:text-accent-foreground"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem
+                      value="merge"
+                      className="cursor-pointer text-xs focus:bg-accent focus:text-accent-foreground"
+                    >
+                      Merge
+                    </SelectItem>
+                    <SelectItem
+                      value="replace"
+                      className="cursor-pointer text-xs focus:bg-accent focus:text-accent-foreground"
+                    >
+                      Replace local progress
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+
                 <input
                   ref={importInput}
                   type="file"
